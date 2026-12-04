@@ -1,7 +1,7 @@
 # Gubly portal: where things are
 
 The site runs on **Vercel** (hosting) and **Firebase** (database + your Google sign-in).
-`DOMAIN` below = `gubly-customer.vercel.app` (Vercel project `gubly-customer`; every push to the connected branch redeploys).
+`DOMAIN` below = `gubly-customer.vercel.app` (Vercel project `gubly-customer`; the live site updates whenever changes land on `main`).
 
 | What | Address | Who |
 |---|---|---|
