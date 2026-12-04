@@ -20,8 +20,7 @@ Edit any time; the client sees changes next time they open the link. Deleting a 
 1. **Firestore**: Firebase console → project `gubly-customer` → *Build → Firestore Database → Create database* (production mode, region `eur3` or `europe-west3`).
 2. **Google sign-in**: *Build → Authentication → Get started → Sign-in method → Google → Enable*.
 3. **Allow your Vercel domain**: *Authentication → Settings → Authorized domains → Add domain* → `DOMAIN`.
-4. **Web config**: *Project settings → General → Your apps → Web app (</>)* → copy the `firebaseConfig` object into
-   `firebase-config.js` (replace `null`). This config is public by design; the security rules protect your data.
+4. **Web config**: already filled in (`firebase-config.js`, project `gubly-customer`). It is public by design; the security rules protect your data.
 5. **Security rules**, from this folder on your computer:
    ```
    firebase deploy --only firestore:rules
@@ -30,9 +29,11 @@ Edit any time; the client sees changes next time they open the link. Deleting a 
    Do this right after setup: the first account to claim the inbox owns it, and nobody can change that afterwards
    (except you, by deleting `config/owner` in the Firestore console).
 
-Until step 4 is done the admin page shows sample data and the studio falls back to "download + send by email".
+Until steps 1–5 are done, boards can't be saved: the studio falls back to "download + send by email".
 
 ## How a board reaches you
 
+While a client works, their board saves itself to your panel a few seconds after each change and shows as
+**Still working** (with a green "working now" dot while they're active).
 Client presses **Send to Gubly** → the board is saved in Firestore (`moodboards`; full image in `moodboards/{id}/files/image`)
 → it appears instantly in `/admin` with a **New** badge: packages, payment plan, slogan, tone of voice, du/Sie, colours, palette, picks and their message.

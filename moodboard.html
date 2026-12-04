@@ -467,7 +467,7 @@ let sel = null, hist = [], fut = [], zoom = 1, fitMode = true, tab = 0;
 const snap = () => JSON.stringify(S);
 function commit(){ hist.push(lastSnap); if (hist.length > 60) hist.shift(); fut = []; lastSnap = snap(); persist(); syncHist(); }
 let lastSnap = snap();
-function persist(){ try{ localStorage.setItem(KEY, snap()); }catch(e){} }
+function persist(){ try{ localStorage.setItem(KEY, snap()); }catch(e){} cloudSoon(); }
 function syncHist(){ $('#undo').disabled = !hist.length; $('#redo').disabled = !fut.length; }
 function undo(){ if (!hist.length) return; fut.push(snap()); S = JSON.parse(hist.pop()); lastSnap = snap(); sel = null; persist(); render(); syncHist(); }
 function redo(){ if (!fut.length) return; hist.push(snap()); S = JSON.parse(fut.pop()); lastSnap = snap(); sel = null; persist(); render(); syncHist(); }
@@ -956,34 +956,71 @@ function fb(){
     const cfg = window.GUBLY_FIREBASE || await (await fetch('/__/firebase/init.json')).json();
     if (!cfg || !cfg.projectId) throw new Error('Firebase not configured');
     const app = await import(FIREBASE_SDK + 'firebase-app.js'), fs = await import(FIREBASE_SDK + 'firebase-firestore.js');
-    return {db:fs.getFirestore(app.initializeApp(cfg)), fs};
+    const db = fs.getFirestore(app.initializeApp(cfg));
+    if (cfg.emulator) fs.connectFirestoreEmulator(db, ...cfg.emulator); // local testing only
+    return {db, fs};
   })());
 }
 const timeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
-async function submit(btn){
-  btn.disabled = true; btn.textContent = t('sending');
-  let img = await exportPNG('image/jpeg', 1, .8);
-  if (img.length > 900000) img = await exportPNG('image/jpeg', .7, .65);
-  const o = S.order, doc = {
+/* ---------- live save to the Gubly panel ----------
+   Every board has its own id (kept in this browser). While the client works, a draft
+   (summary + small preview) is saved to moodboards/{id} a few seconds after each change,
+   so it shows up in the admin panel as "Still working". Send marks it "New" and adds the full image. */
+const LS = (k, v) => { try{ if (v === undefined) return localStorage.getItem(KEY + k); localStorage.setItem(KEY + k, v); }catch(e){ return null; } };
+function boardId(){
+  let id = LS('-id');
+  if (!id || !/^[A-Za-z0-9]{20}$/.test(id)){ const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', r = crypto.getRandomValues(new Uint8Array(20)); id = [...r].map(x => a[x % 62]).join(''); LS('-id', id); }
+  return id;
+}
+function boardDoc(){
+  const o = S.order;
+  return {
     slug:client.slug, name:client.name.slice(0, 120), contact:client.contact.slice(0, 120), type:client.type.slice(0, 30), lang,
     packages:o.pk.map(id => T.en.pk[id][0]), plan:o.plan, months:o.plan === 'install' ? o.months : 0,
     slogan:(o.slogan || '').slice(0, 120), sloganHelp:!!o.sloganHelp, tones:o.tones.map(i => T.en.tones[i]), address:o.address,
-    message:(o.msg || '').slice(0, 3000), picks:summary('en').slice(5).map(([e, k, v]) => `${e} ${k}: ${v.join(', ')}`.slice(0, 1500)),
-    colors:[...S.duo], palette:S.myPal ? S.myPal.c : [], image:'', status:'new',
+    message:(o.msg || '').slice(0, 3000), picks:summary('en').slice(5).map(([e, k, v]) => `${e} ${k}: ${v.join(', ')}`.slice(0, 1500)).slice(0, 12),
+    colors:S.duo.slice(0, 4), palette:S.myPal ? S.myPal.c.slice(0, 8) : [],
   };
-  doc.thumb = await exportPNG('image/jpeg', .25, .75);
-  delete doc.image;
-  let ok = false;
-  try{
+}
+let cloudQ = Promise.resolve(), cloudT = null;
+function cloudSoon(){
+  clearTimeout(cloudT);
+  if (!S || !S.items.length) return;
+  cloudT = setTimeout(() => cloudSave(false).catch(e => console.warn('Live save skipped', e)), 4000);
+}
+// send=false: draft autosave. send=true: final send with full image. Calls are queued so they never overlap.
+function cloudSave(send, img){
+  const run = async () => {
     const {db, fs} = await timeout(fb(), 8000);
-    // main doc (small, listed in the inbox) + full image in a sub-document, written together
-    const ref = fs.doc(fs.collection(db, 'moodboards')), batch = fs.writeBatch(db);
-    batch.set(ref, {...doc, createdAt:fs.serverTimestamp()});
-    batch.set(fs.doc(db, 'moodboards', ref.id, 'files', 'image'), {src:img});
-    await timeout(batch.commit(), 20000); ok = true;
-  }
+    const id = boardId(), ref = fs.doc(db, 'moodboards', id), ts = fs.serverTimestamp();
+    const d = {...boardDoc(), thumb:await exportPNG('image/jpeg', .25, .75), updatedAt:ts};
+    let st = LS('-cloud');
+    const write = async () => {
+      const batch = fs.writeBatch(db);
+      if (!st) batch.set(ref, {...d, status:send ? 'new' : 'draft', createdAt:ts, ...(send ? {sentAt:ts} : {})});
+      else batch.update(ref, {...d, ...(send ? {sentAt:ts} : {}), ...(send && st === 'draft' ? {status:'new'} : {})});
+      if (send) batch.set(fs.doc(db, 'moodboards', id, 'files', 'image'), {src:img});
+      await timeout(batch.commit(), 20000);
+    };
+    try{ await write(); }
+    catch(e){
+      if (!st) throw e;
+      st = null; LS('-cloud', ''); // board was deleted in the panel (or never landed): start it again
+      await write();
+    }
+    LS('-cloud', send || st === 'sent' ? 'sent' : 'draft');
+  };
+  return (cloudQ = cloudQ.catch(() => {}).then(run));
+}
+async function submit(btn){
+  btn.disabled = true; btn.textContent = t('sending');
+  clearTimeout(cloudT);
+  let img = await exportPNG('image/jpeg', 1, .8);
+  if (img.length > 900000) img = await exportPNG('image/jpeg', .7, .65);
+  let ok = false;
+  try{ await cloudSave(true, img); ok = true; }
   catch(e){ console.warn('Firebase send failed, using fallback', e); }
-  try{ localStorage.setItem(KEY + '-sent', JSON.stringify({at:new Date().toString(), ok})); }catch(e){}
+  LS('-sent', JSON.stringify({at:new Date().toString(), ok}));
   if (!ok){
     const text = summaryText();
     try{ await navigator.clipboard.writeText(text); }catch(e){}

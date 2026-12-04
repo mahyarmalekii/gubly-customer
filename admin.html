@@ -58,7 +58,9 @@ main{max-width:1240px;margin:0 auto;padding:12px 16px 60px}
 .chip{background:var(--paper);border-radius:999px;padding:3px 10px;font:600 12px "Fredoka"}
 .chip.plan{background:#EBF0D6;color:var(--pine)}
 .st{border-radius:999px;padding:3px 10px;font:600 12px "Fredoka";color:var(--ink)}
-.st-new{background:var(--c3);color:#fff}.st-seen{background:var(--c2)}.st-contacted{background:var(--c1)}.st-offer{background:#F7C6D9}.st-won{background:var(--pine);color:#fff}.st-lost{background:#D6D0C2}
+.st-new{background:var(--c3);color:#fff}.st-seen{background:var(--c2)}.st-contacted{background:var(--c1)}.st-offer{background:#F7C6D9}.st-won{background:var(--pine);color:#fff}.st-lost{background:#D6D0C2}.st-draft{background:var(--card);border:1.5px dashed var(--mute);color:var(--mute)}
+.live{display:inline-flex;align-items:center;gap:6px;font:600 13px 'Fredoka';color:var(--pine)}.live::before{content:'';width:8px;height:8px;border-radius:50%;background:#3BB36B;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
 .dotrow{display:flex;gap:3px}.dotrow i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(36,31,21,.12)}
 .empty{text-align:center;padding:60px 20px;color:var(--mute)}
 .empty img{width:150px;display:block;margin:0 auto 12px}
@@ -156,7 +158,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const safeImg = s => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
 const safeHex = c => /^#[0-9A-Fa-f]{6}$/.test(c || '') ? c : '#cccccc';
 const STATUS = [['new','New'],['seen','Seen'],['contacted','Contacted'],['offer','Offer sent'],['won','Won'],['lost','Lost']];
-const SL = Object.fromEntries(STATUS);
+const SL = {...Object.fromEntries(STATUS), draft:'Still working'};
+const lastAt = r => r.updatedAt || r.createdAt;
+const isLive = r => r.status === 'draft' && Date.now() - (lastAt(r)?.toDate ? lastAt(r).toDate() : lastAt(r) || 0) < 120000;
 const PLAN = {once:'Pay once', install:'Installments', monthly:'Monthly subscription'};
 const MASCOT = {cafe:'cup', bakery:'cake', bar:'cheers', restaurant:'chef', retail:'vip'};
 const PK = {website:'Website', social:'Social media', brand:'Logo & branding', menu:'Menu & print', google:'Google & SEO', order:'Online ordering'};
@@ -182,27 +186,30 @@ function render(){
   const cnt = k => rows.filter(r => r.status === k).length;
   const nNew = cnt('new');
   $('#newCount').hidden = !nNew; $('#newCount').textContent = `${nNew} new`;
-  $('#stats').innerHTML = [['Boards', rows.length], ['New', nNew], ['Won', cnt('won')]].map(([k, v]) => `<div class="stat"><b>${v}</b>${k}</div>`).join('');
-  $('#rail').innerHTML = [['all','All'],['new','New'],['open','In progress'],['won','Won'],['lost','Lost']].map(([k, n]) => `<button data-f="${k}" class="${filter === k ? 'on' : ''}">${n}</button>`).join('');
+  $('#stats').innerHTML = [['Boards', rows.length], ['New', nNew], ['Working', cnt('draft')], ['Won', cnt('won')]].map(([k, v]) => `<div class="stat"><b>${v}</b>${k}</div>`).join('');
+  $('#rail').innerHTML = [['all','All'],['new','New'],['draft','Still working'],['open','In progress'],['won','Won'],['lost','Lost']].map(([k, n]) => `<button data-f="${k}" class="${filter === k ? 'on' : ''}">${n}</button>`).join('');
   $('#grid').innerHTML = list.length ? list.map(r => `<button class="tk" data-id="${esc(r.id)}">
       <div class="th" style="background-image:url('${safeImg(r.thumb) || `assets/mascots/${MASCOT[r.type] || 'cup'}.png`}');${safeImg(r.thumb) ? '' : 'background-size:contain'}"><span class="st st-${esc(r.status)}">${esc(SL[r.status] || r.status)}</span></div>
-      <div class="bd"><h3>${esc(r.name)}</h3><div class="mt">${esc(r.contact)} · ${esc(r.type)} · ${esc(when(r.createdAt))}</div>
+      <div class="bd"><h3>${esc(r.name)}</h3><div class="mt">${esc(r.contact)} · ${esc(r.type)} · ${r.status === 'draft' ? (isLive(r) ? '<span class="live">working now</span>' : 'saved ' + esc(when(lastAt(r)))) : esc(when(r.sentAt || r.createdAt))}</div>
       <div class="chips">${(r.packages||[]).map(p => `<span class="chip">${esc(p)}</span>`).join('')}<span class="chip plan">${esc(planText(r))}</span></div>
       <div class="dotrow">${(r.palette?.length ? r.palette : r.colors || []).map(c => `<i style="background:${safeHex(c)}"></i>`).join('')}</div></div>
     </button>`).join('')
-    : `<div class="empty" style="grid-column:1/-1"><img src="assets/mascots/bell.png" alt=""><h2>${rows.length ? 'Nothing here' : 'No boards yet'}</h2><p>${rows.length ? 'Try another filter.' : 'Send a client their studio link from the Link Maker. Their board lands here the moment they press Send.'}</p></div>`;
+    : `<div class="empty" style="grid-column:1/-1"><img src="assets/mascots/bell.png" alt=""><h2>${rows.length ? 'Nothing here' : 'No boards yet'}</h2><p>${rows.length ? 'Try another filter.' : 'Send a client their studio link from the Link Maker. Their board shows up here while they build it, and turns New when they press Send.'}</p></div>`;
   if (openId) detail(openId, false);
   if (view === 'clients') renderClients();
 }
 
 async function detail(id, fresh = true){
   const r = rows.find(x => x.id === id); if (!r){ close(); return; }
+  const keepNotes = !fresh && openId === id && $('#notes') ? {v:$('#notes').value, f:document.activeElement === $('#notes'), a:$('#notes').selectionStart, b:$('#notes').selectionEnd} : null;
+  const keepScroll = !fresh && openId === id ? $('#panel').scrollTop : 0;
   openId = id;
   const link = clients.some(c => c.id === r.slug) ? `/c/${encodeURIComponent(r.slug)}` : `moodboard.html?` + new URLSearchParams({name:r.name, contact:r.contact, type:r.type, lang:r.lang || 'en', c:r.slug || ''});
   const pal = (r.palette || []).map(c => `<div><i style="background:${safeHex(c)}"></i>${esc(c)}</div>`).join('');
   $('#panel').innerHTML = `<button class="btn alt x" id="xx">Close ✕</button>
     <span class="st st-${esc(r.status)}">${esc(SL[r.status] || r.status)}</span>
-    <h2>${esc(r.name)}</h2><div class="mt" style="color:var(--mute)">${esc(r.contact)} · ${esc(r.type)} · ${r.lang === 'de' ? 'Deutsch' : 'English'} · sent ${esc(when(r.createdAt))}</div>
+    <h2>${esc(r.name)}</h2><div class="mt" style="color:var(--mute)">${esc(r.contact)} · ${esc(r.type)} · ${r.lang === 'de' ? 'Deutsch' : 'English'} · ${r.status === 'draft' ? `not sent yet · last saved ${esc(when(lastAt(r)))}${isLive(r) ? ' · <span class="live">working now</span>' : ''}` : `sent ${esc(when(r.sentAt || r.createdAt))}`}</div>
+    ${r.status === 'draft' ? `<div class="msg" style="margin:12px 0;font-size:15px">This client is still building their board. It updates here live as they work and turns <b>New</b> when they press Send.</div>` : ''}
     <img class="big" id="big" alt="Mood board of ${esc(r.name)}" ${safeImg(r.thumb) ? `src="${safeImg(r.thumb)}"` : 'hidden'}>
     <div class="acts"><a class="btn" id="dl" download="${esc((r.slug || 'client') + '-moodboard.jpg')}" href="#">Download board</a><button class="btn alt" id="cp">Copy summary</button><a class="btn alt" href="${esc(link)}" target="_blank" rel="noopener">Open their studio ↗</a></div>
     <div class="sec"><h4>Packages</h4><div class="chips">${(r.packages||[]).map(p => `<span class="chip" style="font-size:14px;padding:6px 12px">${esc(p)}</span>`).join('') || '<span class="mt">None picked</span>'}</div></div>
@@ -213,10 +220,12 @@ async function detail(id, fresh = true){
     ${pal ? `<div class="sec"><h4>Chosen palette</h4><div class="sw">${pal}</div></div>` : ''}
     <div class="sec"><h4>On their board</h4><ul class="picks">${(r.picks||[]).map(p => `<li>${esc(p)}</li>`).join('') || '<li>Nothing else listed</li>'}</ul></div>
     ${r.message ? `<div class="sec"><h4>Their message</h4><div class="msg">${esc(r.message)}</div></div>` : ''}
-    <div class="sec"><h4>Status</h4><div class="seg" id="seg">${STATUS.map(([k, n]) => `<button data-st="${k}" class="${r.status === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+    ${r.status === 'draft' ? '' : `<div class="sec"><h4>Status</h4><div class="seg" id="seg">${STATUS.map(([k, n]) => `<button data-st="${k}" class="${r.status === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>`}
     <div class="sec"><h4>Your notes</h4><textarea id="notes" placeholder="Call back Tuesday, wants 3-page site…">${esc(r.notes || '')}</textarea></div>
     <div class="acts"><button class="btn warn" id="del">Delete board</button></div>`;
   $('#sheet').classList.add('on');
+  if (keepNotes){ const n = $('#notes'); n.value = keepNotes.v; if (keepNotes.f){ n.focus(); n.setSelectionRange(keepNotes.a, keepNotes.b); } }
+  if (keepScroll) $('#panel').scrollTop = keepScroll;
   if (fresh && r.status === 'new') setStatus(r, 'seen');
   const full = await fullImage(r);
   if (openId !== id) return;
@@ -346,6 +355,7 @@ function startDemo(){
     {id:'s3', name:'Bar Nocturne', contact:'Aylin', type:'bar', lang:'en', slug:'nocturne', status:'won', createdAt:ago(60*24*9), packages:['Website','Online ordering'], plan:'monthly', months:0, slogan:'After dark, done right', sloganHelp:false, tones:['Bold','Premium'], address:'mix',
      colors:['#3A0CA3','#FFD60A'], palette:['#0F0F1A','#3A0CA3','#F72585','#4CC9F0','#FFD60A'], picks:['✨ Vibe words: Bold, Luxe, Urban'], message:'Launch before New Year’s Eve.'},
   ];
+  rows.unshift({id:'s0', name:'Café Müller', contact:'Anna', type:'cafe', lang:'de', slug:'cafe-mueller', status:'draft', createdAt:ago(20), updatedAt:new Date(), packages:['Website'], plan:'once', months:0, slogan:'', sloganHelp:false, tones:['Cozy'], address:'mix', message:'', picks:['🎨 Palettes: Soft & airy', '✨ Vibe words: Cozy, Natural'], colors:['#A9CFE8','#2C5E3F'], palette:['#A9CFE8','#2C5E3F','#F5F0E2','#FFFDF4','#241F15'], thumb:''});
   clients = [
     {id:'luna-cafe-k3f9', name:'Luna Café', contact:'Selin', type:'cafe', lang:'de', note:'Hi Selin! Schön, dass wir gesprochen haben. Viel Spaß damit!', duo:['#C2185B','#F6F1E1'], pk:['website','social','brand','menu']},
     {id:'brotzeit-a71c', name:'Brotzeit Bakery', contact:'Jonas', type:'bakery', lang:'en', note:'', duo:[], pk:Object.keys(PK)},
@@ -375,11 +385,11 @@ async function boot(){
   let unsub = null;
   function listen(){
     gate('<p>Loading boards…</p>');
-    const q = fs.query(fs.collection(db, 'moodboards'), fs.orderBy('createdAt', 'desc'), fs.limit(300));
+    const q = fs.query(fs.collection(db, 'moodboards'), fs.orderBy('updatedAt', 'desc'), fs.limit(300));
     const u2 = fs.onSnapshot(fs.query(fs.collection(db, 'clients'), fs.orderBy('createdAt', 'desc')), snap => { clients = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === 'clients') renderClients(); }, () => {});
     const u1 = fs.onSnapshot(q, snap => {
-      const keep = Object.fromEntries(rows.map(r => [r.id, r._full]));
-      rows = snap.docs.map(d => ({id:d.id, ...d.data(), _full:keep[d.id]}));
+      const keep = Object.fromEntries(rows.map(r => [r.id, r]));
+      rows = snap.docs.map(d => { const v = d.data(), o = keep[d.id]; return {id:d.id, ...v, _full:o && String(o.sentAt?.seconds) === String(v.sentAt?.seconds) ? o._full : undefined}; });
       showApp();
     }, err => gate(`<h2>No access</h2><p>This Google account can't read the inbox.</p><div class="err">${esc(err.code || err.message)}</div><p></p><button class="btn alt" id="so">Use another account</button>`));
     unsub = () => { u1(); u2(); };
@@ -397,6 +407,7 @@ async function boot(){
   });
 }
 boot();
+setInterval(() => { if (!$('#app').hidden) render(); }, 30000); // keeps "working now" fresh
 </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Gubly client inbox
-// - Anyone with a studio link can SEND a mood board (create only, size-checked).
+// - Anyone with a studio link can save and send their own mood board (size-checked).
 // - Only the owner can read, update status/notes or delete.
 // - The owner is whoever first claims the inbox on /admin (config/owner is
 //   write-once), so no email address has to live in this public repo.
@@ -38,36 +38,54 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
-    match /moodboards/{id} {
-      allow create: if request.resource.data.keys().hasOnly([
+    // A board as the client's studio writes it.
+    function validBoard(d) {
+      return d.keys().hasOnly([
             'slug', 'name', 'contact', 'type', 'lang', 'packages', 'plan', 'months',
             'slogan', 'sloganHelp', 'tones', 'address',
-            'message', 'picks', 'colors', 'palette', 'thumb', 'status', 'createdAt'])
-        && str(request.resource.data.slogan, 120)
-        && request.resource.data.sloganHelp is bool
-        && request.resource.data.tones is list && request.resource.data.tones.size() <= 3
-        && request.resource.data.address in ['du', 'sie', 'mix']
-        && str(request.resource.data.slug, 120)
-        && str(request.resource.data.name, 120)
-        && str(request.resource.data.contact, 120)
-        && str(request.resource.data.type, 30)
-        && request.resource.data.lang in ['en', 'de']
-        && request.resource.data.packages is list && request.resource.data.packages.size() <= 12
-        && request.resource.data.plan in ['once', 'install', 'monthly']
-        && request.resource.data.months is int
-        && str(request.resource.data.message, 3000)
-        && request.resource.data.picks is list && request.resource.data.picks.size() <= 12
-        && request.resource.data.colors is list && request.resource.data.colors.size() <= 4
-        && request.resource.data.palette is list && request.resource.data.palette.size() <= 8
-        && str(request.resource.data.thumb, 120000)
-        && request.resource.data.status == 'new'
-        && request.resource.data.createdAt == request.time;
+            'message', 'picks', 'colors', 'palette', 'thumb', 'status', 'notes',
+            'createdAt', 'updatedAt', 'sentAt'])
+        && str(d.slug, 120) && str(d.name, 120) && str(d.contact, 120) && str(d.type, 30)
+        && d.lang in ['en', 'de']
+        && d.packages is list && d.packages.size() <= 12
+        && d.plan in ['once', 'install', 'monthly']
+        && d.months is int
+        && str(d.slogan, 120)
+        && d.sloganHelp is bool
+        && d.tones is list && d.tones.size() <= 3
+        && d.address in ['du', 'sie', 'mix']
+        && str(d.message, 3000)
+        && d.picks is list && d.picks.size() <= 12
+        && d.colors is list && d.colors.size() <= 4
+        && d.palette is list && d.palette.size() <= 8
+        && str(d.thumb, 120000);
+    }
+
+    // Board ids are 20 random characters kept in the client's browser, so only
+    // that browser can find its board again to keep saving it.
+    match /moodboards/{id} {
+      // First save: a draft while they work, or straight to "new" if the first thing they do is Send.
+      allow create: if validBoard(request.resource.data)
+        && request.resource.data.status in ['draft', 'new']
+        && !('notes' in request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (!('sentAt' in request.resource.data) || request.resource.data.sentAt == request.time);
+      // Later saves from the studio: board content only. Status can only go draft -> new (when they press Send);
+      // your notes, status and the creation time stay untouched.
+      allow update: if (isOwner()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notes']))
+        || (validBoard(request.resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['notes', 'createdAt', 'slug'])
+          && request.resource.data.updatedAt == request.time
+          && (request.resource.data.status == resource.data.status
+              || (resource.data.status == 'draft' && request.resource.data.status == 'new'))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['sentAt'])
+              || request.resource.data.sentAt == request.time));
       allow read, delete: if isOwner();
-      allow update: if isOwner()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notes']);
 
       match /files/{file} {
-        allow create: if file == 'image'
+        allow create, update: if file == 'image'
           && existsAfter(/databases/$(database)/documents/moodboards/$(id))
           && request.resource.data.keys().hasOnly(['src'])
           && str(request.resource.data.src, 1000000);
