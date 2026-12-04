@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Client Inbox · Gubly</title>
-<script src="firebase-config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -134,7 +133,7 @@ textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius
 <div id="gate" class="gate"><div class="gcard"><p>Loading…</p></div></div>
 
 <main id="app" hidden>
-  <div class="demo" id="demo" hidden>Preview with sample boards. On your Firebase site this page shows the real boards your clients send.</div>
+  <div class="demo" id="demo" hidden>Preview with sample boards. On the live site this page shows the real boards your clients send.</div>
   <div class="head">
     <h1>Client boards</h1>
     <div class="stats" id="stats"></div>
@@ -152,7 +151,12 @@ textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius
 <div class="toast" id="toast"></div>
 
 <script type="module">
-const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
+async function api(path, opts = {}){
+  const r = await fetch(path, {...opts, headers:opts.body ? {'Content-Type':'application/json'} : {}, cache:'no-store'});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+const safeUrl = s => /^https:\/\/[a-z0-9.-]+\.blob\.vercel-storage\.com\/[^\s"'<>]+$/i.test(s || '') ? s : '';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeImg = s => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
@@ -170,7 +174,7 @@ const slugify = n => (n || 'client').toLowerCase().normalize('NFD').replace(/[\u
 const linkFor = id => `${location.origin}/c/${id}`;
 let clients = [], view = 'boards', editId = null;
 const planText = d => d.plan === 'install' ? `${PLAN.install} · ${d.months} months` : (PLAN[d.plan] || d.plan);
-let rows = [], filter = 'all', query = '', openId = null, fb = null, demo = false, delArm = null;
+let rows = [], filter = 'all', query = '', openId = null, demo = false, delArm = null;
 let tt; const toast = m => { const el = $('#toast'); el.textContent = m; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2200); };
 const when = ts => { const d = ts?.toDate ? ts.toDate() : ts instanceof Date ? ts : null; if (!d) return 'just now';
   const m = Math.round((Date.now() - d) / 60000); if (m < 60) return `${Math.max(1, m)} min ago`; if (m < 1440) return `${Math.round(m/60)} h ago`;
@@ -203,7 +207,7 @@ async function detail(id, fresh = true){
   const r = rows.find(x => x.id === id); if (!r){ close(); return; }
   const keepNotes = !fresh && openId === id && $('#notes') ? {v:$('#notes').value, f:document.activeElement === $('#notes'), a:$('#notes').selectionStart, b:$('#notes').selectionEnd} : null;
   const keepScroll = !fresh && openId === id ? $('#panel').scrollTop : 0;
-  openId = id;
+  openId = id; openSig = JSON.stringify([r.updatedAt, r.sentAt, r.status, r.image]);
   const link = clients.some(c => c.id === r.slug) ? `/c/${encodeURIComponent(r.slug)}` : `moodboard.html?` + new URLSearchParams({name:r.name, contact:r.contact, type:r.type, lang:r.lang || 'en', c:r.slug || ''});
   const pal = (r.palette || []).map(c => `<div><i style="background:${safeHex(c)}"></i>${esc(c)}</div>`).join('');
   $('#panel').innerHTML = `<button class="btn alt x" id="xx">Close ✕</button>
@@ -273,11 +277,10 @@ async function saveClient(){
   try{
     if (demo){ const i = clients.findIndex(c => c.id === id); i < 0 ? clients.unshift({id, ...data}) : clients[i] = {...clients[i], ...data}; renderClients(); }
     else {
-      const ts = fb.fs.serverTimestamp(), ref = fb.fs.doc(fb.db, 'clients', id);
-      if (isNew) await fb.fs.setDoc(ref, {...data, createdAt:ts, updatedAt:ts});
-      else await fb.fs.updateDoc(ref, {...data, updatedAt:ts});
+      const c = await api('/api/clients', {method:'POST', body:JSON.stringify({id, data})});
+      const i = clients.findIndex(x => x.id === id); i < 0 ? clients.unshift(c) : clients[i] = c; renderClients();
     }
-  }catch(e){ toast('Could not save: ' + (e.code || e.message)); return; }
+  }catch(e){ toast('Could not save: ' + e.message); return; }
   editId = id;
   $('#cfOut').innerHTML = `<div class="done-box"><b>${isNew ? 'Client created.' : 'Saved.'}</b> Their personal link:<div class="lnk" style="margin:8px 0">${esc(linkFor(id))}</div><div class="acts"><button class="btn" type="button" data-copy="${esc(id)}">Copy link</button><a class="btn alt" href="/c/${esc(id)}" target="_blank" rel="noopener">Open ↗</a></div></div>`;
   toast(isNew ? 'Client created' : 'Saved');
@@ -297,20 +300,21 @@ $('#panel').addEventListener('submit', e => { if (e.target.id === 'cf'){ e.preve
 async function fullImage(r){
   if (demo) return '';
   if (r._full != null) return r._full;
-  try{ const s = await fb.fs.getDoc(fb.fs.doc(fb.db, 'moodboards', r.id, 'files', 'image')); r._full = safeImg(s.data()?.src); }catch(e){ r._full = ''; }
+  r._full = safeUrl(r.image);
   return r._full;
 }
 async function setStatus(r, st){
-  r.status = st; render();
-  if (!demo) try{ await fb.fs.updateDoc(fb.fs.doc(fb.db, 'moodboards', r.id), {status:st}); }catch(e){ toast('Could not save status'); }
+  r.status = st; r._local = Date.now(); render();
+  if (!demo) try{ await api('/api/boards', {method:'PATCH', body:JSON.stringify({id:r.id, status:st})}); }catch(e){ toast('Could not save status'); }
 }
 async function saveNotes(r, v){
-  if (v === (r.notes || '')) return; r.notes = v;
-  if (!demo) try{ await fb.fs.updateDoc(fb.fs.doc(fb.db, 'moodboards', r.id), {notes:v.slice(0, 5000)}); toast('Notes saved'); }catch(e){ toast('Could not save notes'); }
+  if (v === (r.notes || '')) return; r.notes = v; r._local = Date.now();
+  if (!demo) try{ await api('/api/boards', {method:'PATCH', body:JSON.stringify({id:r.id, notes:v.slice(0, 5000)})}); toast('Notes saved'); }catch(e){ toast('Could not save notes'); }
   else toast('Notes saved (preview)');
 }
 async function remove(r){
-  if (!demo) try{ await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'moodboards', r.id, 'files', 'image')); await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'moodboards', r.id)); }catch(e){ toast('Could not delete'); return; }
+  if (!demo) try{ await api('/api/boards?id=' + encodeURIComponent(r.id), {method:'DELETE'}); }catch(e){ toast('Could not delete'); return; }
+  gone.add(r.id);
   rows = rows.filter(x => x !== r); close(); render(); toast('Board deleted');
 }
 
@@ -323,7 +327,7 @@ $('#panel').addEventListener('click', async e => {
   if (e.target.id === 'cfDel'){
     if (delArm !== 'c:' + editId){ delArm = 'c:' + editId; e.target.textContent = 'Click again: link stops working'; return; }
     delArm = null; const id = editId;
-    try{ if (!demo) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'clients', id)); clients = clients.filter(c => c.id !== id); close(); renderClients(); toast('Client deleted'); }catch(err){ toast('Could not delete'); }
+    try{ if (!demo) await api('/api/clients?id=' + encodeURIComponent(id), {method:'DELETE'}); clients = clients.filter(c => c.id !== id); close(); renderClients(); toast('Client deleted'); }catch(err){ toast('Could not delete'); }
     return;
   }
   const r = rows.find(x => x.id === openId); if (!r) return;
@@ -343,7 +347,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
 function showApp(){ $('#gate').hidden = true; $('#tabsw').hidden = false; $('#newC').hidden = false; setView(view); render(); }
 
-/* ---------- preview mode (not on Firebase Hosting) ---------- */
+/* ---------- preview mode (page opened as a local file) ---------- */
 function startDemo(){
   demo = true; $('#demo').hidden = false;
   const ago = m => new Date(Date.now() - m*60000);
@@ -364,25 +368,45 @@ function startDemo(){
   showApp();
 }
 
-/* ---------- boot: Firebase config comes from Hosting's reserved URL ---------- */
+/* ---------- boot: boards and clients come from /api (Vercel functions + Blob storage) ---------- */
+// No sign-in: anyone with this page's address can see and manage the boards.
+const docCache = new Map(), gone = new Set();  // board file URL -> board (files never change)
+const toDates = d => { for (const k of ['createdAt', 'updatedAt', 'sentAt']) if (typeof d[k] === 'number') d[k] = new Date(d[k]); return d; };
+async function loadBoards(){
+  const {boards} = await api('/api/boards');
+  const keep = Object.fromEntries(rows.map(r => [r.id, r]));
+  const out = await Promise.all(boards.filter(b => !gone.has(b.id)).map(async b => {
+    if (!docCache.has(b.url)){ const r = await fetch(b.url); if (!r.ok) return keep[b.id] || null; docCache.set(b.url, toDates(await r.json())); }
+    const v = docCache.get(b.url), o = keep[b.id];
+    // keep what you just typed or clicked if the server copy is older than your change
+    return {id:b.id, ...v, ...(o && o._local > b.at ? {status:o.status, notes:o.notes, _local:o._local} : {})};
+  }));
+  rows = out.filter(Boolean).sort((a, b) => (lastAt(b) || 0) - (lastAt(a) || 0)).slice(0, 300);
+}
+async function loadClients(){
+  const {clients:c} = await api('/api/clients');
+  clients = c.map(toDates);
+}
+let loaded = false, busy = false, openSig = '';
+async function refresh(){
+  if (busy) return; busy = true;
+  try{
+    await Promise.all([loadBoards(), loadClients()]);
+    if (!loaded){ loaded = true; showApp(); }
+    else {
+      const sig = r => r ? JSON.stringify([r.updatedAt, r.sentAt, r.status, r.image]) : '';
+      if (openId && sig(rows.find(x => x.id === openId)) !== openSig) detail(openId, false);
+      render(); if (view === 'clients' && !editId) renderClients();
+    }
+  }catch(e){
+    if (!loaded) gate(`<h2>Can't load boards</h2><p>The server didn't answer. This page keeps trying every few seconds.</p><div class="err">${esc(e.message)}</div>`);
+  }finally{ busy = false; }
+}
 async function boot(){
-  let cfg;
-  cfg = window.GUBLY_FIREBASE;
-  if (!cfg) try{ const res = await fetch('/__/firebase/init.json'); if (!res.ok) throw 0; cfg = await res.json(); }catch(e){ startDemo(); return; }
-  const [app, fs] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-firestore.js')]);
-  const db = fs.getFirestore(app.initializeApp(cfg));
-  if (cfg.emulator) fs.connectFirestoreEmulator(db, ...cfg.emulator); // local testing only
-  fb = {db, fs};
-  // No sign-in: anyone with this page's address can see and manage the boards.
+  if (location.protocol === 'file:'){ startDemo(); return; }
   gate('<p>Loading boards…</p>');
-  let loaded = false;
-  setTimeout(() => { if (!loaded) gate(`<h2>Can't reach the database yet</h2><p>If you haven't yet: in the Firebase console create the <b>Firestore Database</b> for project <code>gubly-customer</code>, then paste <code>firestore.rules</code> into its <b>Rules</b> tab and press <b>Publish</b>. This page keeps trying and opens by itself once it works.</p>`); }, 12000);
-  fs.onSnapshot(fs.query(fs.collection(db, 'clients'), fs.orderBy('createdAt', 'desc')), snap => { clients = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === 'clients') renderClients(); }, () => {});
-  fs.onSnapshot(fs.query(fs.collection(db, 'moodboards'), fs.orderBy('updatedAt', 'desc'), fs.limit(300)), snap => {
-    const keep = Object.fromEntries(rows.map(r => [r.id, r]));
-    rows = snap.docs.map(d => { const v = d.data(), o = keep[d.id]; return {id:d.id, ...v, _full:o && String(o.sentAt?.seconds) === String(v.sentAt?.seconds) ? o._full : undefined}; });
-    loaded = true; showApp();
-  }, err => gate(`<h2>Database not ready</h2><p>Create the Firestore database in the Firebase console and publish the rules from <code>firestore.rules</code> (see SETUP.md), then reload.</p><div class="err">${esc(err.code || err.message)}</div>`));
+  await refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 5000);
 }
 boot();
 setInterval(() => { if (!$('#app').hidden) render(); }, 30000); // keeps "working now" fresh

@@ -1,6 +1,9 @@
 # Gubly portal: where things are
 
-The site runs on **Vercel** (hosting) and **Firebase** (database).
+Everything runs on **Vercel**: the pages, two small API functions (`api/boards.js`, `api/clients.js`)
+and a **Vercel Blob** store (`gubly-boards`) that holds the boards and client links.
+There is nothing to set up: the store is already connected to the project (its key is the project's
+`BLOB_READ_WRITE_TOKEN` environment variable, added automatically).
 `DOMAIN` below = `gubly-customer.vercel.app` (Vercel project `gubly-customer`; the live site updates whenever changes land on `main`).
 
 | What | Address | Who |
@@ -15,19 +18,14 @@ Admin → **Clients** → **+ New client** → business name, contact first name
 a personal note, optional starting colours, and which packages they may choose → **Create client & link** → **Copy link**.
 Edit any time; the client sees changes next time they open the link. Deleting a client makes their link stop working.
 
-## One-time Firebase setup (about 3 minutes, no sign-in needed anywhere)
-
-1. **Firestore**: Firebase console → project `gubly-customer` → *Build → Firestore Database → Create database*
-   (production mode, region `eur3` or `europe-west3`).
-2. **Rules**: in Firestore, open the **Rules** tab, replace everything with the contents of `firestore.rules`
-   from this repo, and press **Publish**. (Or, from this folder: `firebase deploy --only firestore:rules`.)
-
-That's it. Nobody signs in: you open `/admin`, clients open their `/c/<id>` link.
+Nobody signs in: you open `/admin`, clients open their `/c/<id>` link.
 Anyone who knows the `/admin` address can see and manage the boards, so keep it to yourself.
 
 ## How a board reaches you
 
 While a client works, their board saves itself to your panel a few seconds after each change and shows as
-**Still working** (with a green "working now" dot while they're active).
-Client presses **Send to Gubly** → the board is saved in Firestore (`moodboards`; full image in `moodboards/{id}/files/image`)
-→ it appears instantly in `/admin` with a **New** badge: packages, payment plan, slogan, tone of voice, du/Sie, colours, palette, picks and their message.
+**Still working** (with a green "working now" dot while they're active). The panel refreshes itself every 5 seconds.
+Client presses **Send to Gubly** → the board and its full image are saved → it appears in `/admin` with a **New** badge:
+packages, payment plan, slogan, tone of voice, du/Sie, colours, palette, picks and their message.
+
+You can see the stored files in the Vercel dashboard → **Storage** → `gubly-boards`.

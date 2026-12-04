@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>if (/^\/c\//.test(location.pathname)) document.write('<base href="/">');</script>
-<script src="firebase-config.js"></script>
 <title>Mood Board Studio · Gubly</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -321,11 +320,10 @@ button{cursor:pointer}
 <script type="module">
 {
 /* ---------- config: set these to receive boards directly ---------- */
-// Boards are saved to Firestore (collection "moodboards") and show up in admin.html.
-// These are only used as a fallback if Firebase can't be reached:
+// Boards are saved through /api/boards and show up in admin.html.
+// These are only used as a fallback if the save can't reach the server:
 const OWNER_EMAIL = '';      // e.g. 'hello@gubly.de'
 const OWNER_WHATSAPP = '';   // e.g. '4915112345678' (digits only)
-const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -881,7 +879,7 @@ async function download(){
 }
 $('#save').onclick = download;
 
-/* ---------- send: packages + payment -> review -> Firestore ---------- */
+/* ---------- send: packages + payment -> review -> /api/boards ---------- */
 const PKG = [{id:'website',m:'laptop'},{id:'social',m:'megaphone'},{id:'brand',m:'pencil'},{id:'menu',m:'menu'},{id:'google',m:'bell'},{id:'order',m:'handshake'}];
 let sStep = 1, prevUrl = '';
 const planLabel = (L = lang) => { const o = S.order, P = T[L].plans[o.plan][0]; return o.plan === 'install' ? `${P} · ${o.months} ${T[L].mo}` : P; };
@@ -950,17 +948,14 @@ $('#sBody').addEventListener('click', e => {
 $('#sBody').addEventListener('change', e => { if (e.target.id === 'sloHelp'){ S.order.sloganHelp = e.target.checked; persist(); } });
 $('#sBody').addEventListener('input', e => { if (e.target.id === 'sMsg'){ S.order.msg = e.target.value.slice(0, 3000); persist(); } if (e.target.id === 'slo'){ S.order.slogan = e.target.value.slice(0, 120); persist(); } });
 
-/* Firebase: config from firebase-config.js (Vercel) or Firebase Hosting's reserved /__/firebase/init.json */
-let fbP = null;
-function fb(){
-  return fbP || (fbP = (async () => {
-    const cfg = window.GUBLY_FIREBASE || await (await fetch('/__/firebase/init.json')).json();
-    if (!cfg || !cfg.projectId) throw new Error('Firebase not configured');
-    const app = await import(FIREBASE_SDK + 'firebase-app.js'), fs = await import(FIREBASE_SDK + 'firebase-firestore.js');
-    const db = fs.getFirestore(app.initializeApp(cfg));
-    if (cfg.emulator) fs.connectFirestoreEmulator(db, ...cfg.emulator); // local testing only
-    return {db, fs};
-  })());
+/* Server: /api/boards and /api/clients (Vercel functions + Vercel Blob storage) */
+async function api(path, opts = {}, ms = 20000){
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try{
+    const r = await fetch(path, {...opts, signal:ctl.signal, headers:opts.body ? {'Content-Type':'application/json'} : {}});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  }finally{ clearTimeout(t); }
 }
 const timeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
 /* ---------- live save to the Gubly panel ----------
@@ -992,24 +987,9 @@ function cloudSoon(){
 // send=false: draft autosave. send=true: final send with full image. Calls are queued so they never overlap.
 function cloudSave(send, img){
   const run = async () => {
-    const {db, fs} = await timeout(fb(), 8000);
-    const id = boardId(), ref = fs.doc(db, 'moodboards', id), ts = fs.serverTimestamp();
-    const d = {...boardDoc(), thumb:await exportPNG('image/jpeg', .25, .75), updatedAt:ts};
-    let st = LS('-cloud');
-    const write = async () => {
-      const batch = fs.writeBatch(db);
-      if (!st) batch.set(ref, {...d, status:send ? 'new' : 'draft', createdAt:ts, ...(send ? {sentAt:ts} : {})});
-      else batch.update(ref, {...d, ...(send ? {sentAt:ts} : {}), ...(send && st === 'draft' ? {status:'new'} : {})});
-      if (send) batch.set(fs.doc(db, 'moodboards', id, 'files', 'image'), {src:img});
-      await timeout(batch.commit(), 20000);
-    };
-    try{ await write(); }
-    catch(e){
-      if (!st) throw e;
-      st = null; LS('-cloud', ''); // board was deleted in the panel (or never landed): start it again
-      await write();
-    }
-    LS('-cloud', send || st === 'sent' ? 'sent' : 'draft');
+    const board = {...boardDoc(), thumb:await exportPNG('image/jpeg', .25, .75)};
+    await api('/api/boards', {method:'POST', body:JSON.stringify({id:boardId(), board, send:!!send, img:send ? img : undefined})}, send ? 45000 : 20000);
+    LS('-cloud', send || LS('-cloud') === 'sent' ? 'sent' : 'draft');
   };
   return (cloudQ = cloudQ.catch(() => {}).then(run));
 }
@@ -1020,7 +1000,7 @@ async function submit(btn){
   if (img.length > 900000) img = await exportPNG('image/jpeg', .7, .65);
   let ok = false;
   try{ await cloudSave(true, img); ok = true; }
-  catch(e){ console.warn('Firebase send failed, using fallback', e); }
+  catch(e){ console.warn('Send failed, using fallback', e); }
   LS('-sent', JSON.stringify({at:new Date().toString(), ok}));
   if (!ok){
     const text = summaryText();
@@ -1064,10 +1044,9 @@ $('#en').onclick = () => setLang('en'); $('#de').onclick = () => setLang('de');
 async function loadClient(){
   if (!pathSlug) return;
   try{
-    const {db, fs} = await timeout(fb(), 6000);
-    const d = await timeout(fs.getDoc(fs.doc(db, 'clients', pathSlug)), 6000);
-    if (!d.exists()) return;
-    const c = d.data();
+    const r = await fetch('/api/clients?id=' + encodeURIComponent(pathSlug), {signal:AbortSignal.timeout(6000)});
+    if (!r.ok) return;
+    const c = await r.json();
     Object.assign(client, {name:c.name || client.name, contact:c.contact || client.contact, type:c.type || client.type, note:c.note || '',
       duo:Array.isArray(c.duo) && c.duo.length === 2 ? c.duo : null, pk:Array.isArray(c.pk) && c.pk.length ? c.pk : null});
     if (!q.get('lang') && (c.lang === 'de' || c.lang === 'en')) lang = c.lang;
