@@ -39,7 +39,6 @@
 <body>
 <div class="top"><img src="assets/gubli-logo.png" alt=""><b class="fd" style="font-size:18px">Gubly · Client answers</b><span class="sticker">only you</span></div>
 <div id="root"></div>
-<script src="firebase-config.js"></script>
 <script src="portal-data.js"></script>
 <script src="store.js"></script>
 <script>
@@ -50,17 +49,10 @@ const fmt = ts => ts ? new Date(ts).toLocaleString([], {dateStyle:'medium', time
 const nl = s => esc(s).replace(/\n/g,'<br>');
 const initial = d => esc((d.name||'?')[0].toUpperCase());
 
-async function boot(){
-  await GublyStore.ready();
-  if(GublyStore.mode==='firebase'){
-    const u = await GublyStore.user();
-    if(!u) return root.innerHTML = `<div class="empty"><h2>Sign in</h2><p>Only the owner account can open this panel.</p><button class="btn" id="si">Sign in with Google</button></div>`, document.getElementById('si').onclick = async()=>{ try{ await GublyStore.signIn(); boot(); }catch(e){ alert(e.message); } };
-  }
-  load();
-}
+function boot(){ load(); }
 async function load(){
   try{ items = (await GublyStore.list()).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)); }
-  catch(e){ return root.innerHTML = `<div class="empty"><h2>Can't read answers</h2><p>${esc(e.code||e.message)} — signed in with the owner account in firestore.rules?</p></div>`; }
+  catch(e){ return root.innerHTML = `<div class="empty"><h2>Can't read answers</h2><p>${esc(e.code||e.message)} </p></div>`; }
   if(!sel || !items.find(i=>i.id===sel)) sel = items[0]?.id;
   draw();
 }
@@ -112,7 +104,7 @@ function detail(d){
    </div></div>`;
 }
 function draw(){
-  const warn = GublyStore.mode==='local' ? `<div class="warn">Test mode — Firebase isn't configured yet, so this panel only shows answers saved in this same browser. Fill in firebase-config.js to see real client answers.</div>` : '';
+  const warn = GublyStore.mode==='local' ? `<div class="warn">Local test mode — this panel only shows answers saved in this same browser. On the deployed site it reads the real client answers.</div>` : '';
   if(!items.length) return root.innerHTML = warn + `<div class="empty"><img src="assets/mascots/megaphone.png" width="120" alt=""><h2>No answers yet</h2><p>When a client opens their link, their answers appear here live.</p></div>`;
   const cur = items.find(i=>i.id===sel);
   root.innerHTML = warn + `<div class="layout"><div class="list">${items.map(d=>`<button class="cl ${d.id===sel?'on':''}" data-id="${esc(d.id)}"><span class="lg">${d.logo?`<img src="${d.logo}" alt="">`:initial(d)}</span><span style="flex:1"><b>${esc(d.name)}</b><small>${fmt(d.updatedAt)}</small><br><span class="tag ${d.status==='submitted'?'sub':''}">${d.status==='submitted'?'submitted':'draft'}</span>${(d.colors||[]).slice(0,5).map(c=>`<i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${esc(c)};margin-left:3px;vertical-align:middle"></i>`).join('')}</span></button>`).join('')}</div>${detail(cur)}</div>`;

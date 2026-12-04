@@ -1,36 +1,35 @@
-// Storage adapter: Firestore when firebase-config.js is filled in, else localStorage (this browser only).
+// Storage adapter: Vercel (api/submit + api/answers, backed by Vercel Blob) when deployed,
+// localStorage on localhost so the page can be tried without a backend.
 (function () {
-  const cfg = window.GUBLY_FIREBASE;
-  const LS = 'gubly_submissions';
+  const local = ['localhost', '127.0.0.1', ''].includes(location.hostname);
+  const LS = 'gubly_submissions', KS = 'gubly_admin_key';
   const lsAll = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
-  let db = null, auth = null, ready = Promise.resolve();
-  if (cfg) {
-    const load = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-    const v = 'https://www.gstatic.com/firebasejs/10.12.2/';
-    ready = load(v + 'firebase-app-compat.js').then(() => Promise.all([load(v + 'firebase-firestore-compat.js'), load(v + 'firebase-auth-compat.js')]))
-      .then(() => { firebase.initializeApp(cfg); db = firebase.firestore(); auth = firebase.auth(); });
-  }
+  const adminKey = (ask) => {
+    let k = sessionStorage.getItem(KS);
+    if (!k || ask) { k = prompt('Admin key'); if (k) sessionStorage.setItem(KS, k); }
+    return k || '';
+  };
   window.GublyStore = {
-    mode: cfg ? 'firebase' : 'local',
-    ready: () => ready,
+    mode: local ? 'local' : 'vercel',
     async save(id, data) {
-      await ready;
-      const doc = Object.assign({}, data, { id, updatedAt: Date.now() });
-      if (db) { await db.collection('submissions').doc(id).set(doc, { merge: true }); }
-      else { const all = lsAll(); all[id] = Object.assign(all[id] || {}, doc); localStorage.setItem(LS, JSON.stringify(all)); }
-      return doc;
+      if (local) { const all = lsAll(); all[id] = Object.assign(all[id] || {}, data, { id, updatedAt: Date.now() }); localStorage.setItem(LS, JSON.stringify(all)); return; }
+      const r = await fetch('/api/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, data }) });
+      if (!r.ok) throw new Error('save failed (' + r.status + ')');
     },
     async list() {
-      await ready;
-      if (db) { const s = await db.collection('submissions').get(); return s.docs.map(d => d.data()); }
-      return Object.values(lsAll());
+      if (local) return Object.values(lsAll());
+      for (let tries = 0; tries < 3; tries++) {
+        const r = await fetch('/api/answers', { headers: { 'x-admin-key': adminKey(tries > 0) }, cache: 'no-store' });
+        if (r.status === 401) { sessionStorage.removeItem(KS); continue; }
+        if (!r.ok) throw new Error('could not load (' + r.status + ')');
+        return (await r.json()).items;
+      }
+      throw new Error('wrong admin key');
     },
     async remove(id) {
-      await ready;
-      if (db) await db.collection('submissions').doc(id).delete();
-      else { const all = lsAll(); delete all[id]; localStorage.setItem(LS, JSON.stringify(all)); }
+      if (local) { const all = lsAll(); delete all[id]; localStorage.setItem(LS, JSON.stringify(all)); return; }
+      const r = await fetch('/api/answers?id=' + encodeURIComponent(id), { method: 'DELETE', headers: { 'x-admin-key': adminKey() } });
+      if (!r.ok) throw new Error('delete failed');
     },
-    async signIn() { await ready; if (!auth) return null; return (await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())).user; },
-    async user() { await ready; if (!auth) return null; return new Promise(r => { const u = auth.onAuthStateChanged(x => { u(); r(x); }); }); },
   };
 })();
