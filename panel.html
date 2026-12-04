@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gubly · Client answers</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Baloo+2:wght@600;700&family=Gluten:wght@600&family=Nunito:wght@400;600;700;800&family=DM+Serif+Display&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Baloo+2:wght@600;700&family=Gluten:wght@600&family=Nunito:wght@400;600;700;800&family=DM+Serif+Display&family=Space+Grotesk:wght@400;500;700&family=Archivo+Black&family=Cormorant+Garamond:wght@500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="portal.css">
 <style>
  body{background:var(--paper)}
@@ -31,6 +31,7 @@
  .swatch{display:inline-flex;flex-direction:column;align-items:center;gap:4px;margin-right:12px;font:600 11.5px monospace}
  .swatch i{width:54px;height:54px;border-radius:16px;border:1.5px solid var(--line2)}
  h3.h{font-size:18px;text-transform:uppercase;margin:22px 0 4px}
+ .gal{display:flex;flex-wrap:wrap;gap:10px}.gal img{height:110px;border-radius:14px}
  .empty{text-align:center;padding:80px 20px;color:rgba(36,31,21,.6)}
  .warn{background:#FDE8DD;border:1.5px solid var(--c3);border-radius:18px;padding:10px 16px;margin:14px 16px 0;max-width:1168px;margin-inline:auto;font-weight:700;font-size:14px}
  @media(max-width:800px){.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
@@ -58,15 +59,24 @@ async function load(){
 }
 function swatches(cs){ return cs.map(c=>`<span class="swatch"><i style="background:${esc(c)}"></i>${esc(c.toUpperCase())}</span>`).join(''); }
 function styleBlock(m){
-  const r = m.react||{}, nm = id => esc(GP.byId(GP.styles,id).name||id);
+  const r = m.react||{}, nm = id => { const x=GP.byId(GP.styles,id); return esc(x.name||id) + (x.plain?` <small style="font-weight:600;opacity:.65">(${esc(x.plain)})</small>`:''); };
   const by = k => Object.keys(r).filter(i=>r[i]===k);
   const pill = (ids,bg) => ids.map(i=>`<span class="chipx" style="background:${bg}">${nm(i)}</span>`).join('') || '<small>—</small>';
   if(!Object.keys(r).length && !m.styleOther) return '';
   return `<div style="background:var(--c1);border-radius:26px;padding:18px 20px;margin:14px 0 4px">
     <div class="lbl" style="color:rgba(36,31,21,.7)">🎯 Style they want</div>
-    <div class="fd" style="font-size:30px;font-weight:600;line-height:1.15;margin:4px 0 8px">${by('love').map(nm).join(' + ') || (m.styleOther?esc(m.styleOther):'No favorite yet')}</div>
+    <div class="fd" style="font-size:30px;font-weight:600;line-height:1.15;margin:4px 0 8px">${by('love').map(i=>esc(GP.byId(GP.styles,i).name||i)).join(' + ') || (m.styleOther?esc(m.styleOther):'No favorite yet')}</div>
     <div><b>Love:</b> ${pill(by('love'),'#fff')} <b>Like:</b> ${pill(by('like'),'#FFF4D9')} <b>No:</b> ${pill(by('no'),'#FDE8DD')}</div>
     ${m.styleOther?`<div style="margin-top:6px"><b>Their own words:</b> ${esc(m.styleOther)}</div>`:''}</div>`;
+}
+function refRows(m){
+  const l=m.refLikes||{}, c=m.refComments||{};
+  return GP.refs.filter(r=>l[r.id]||c[r.id]).map(r=>`<div style="margin-bottom:8px">${l[r.id]?'❤ ':''}<b>${esc(r.name)}</b> <small>${esc(r.url)}</small>${c[r.id]?`<div style="background:var(--paper);border-radius:4px 16px 16px 16px;padding:8px 12px;margin-top:4px">${nl(c[r.id])}</div>`:''}</div>`).join('');
+}
+function extraRows(m){
+  return (m.extras||[]).map(e=>e.kind==='photo'
+    ? `<div style="display:inline-block;margin:0 10px 10px 0;vertical-align:top"><img src="${e.img}" style="height:110px;border-radius:14px" alt=""><br><small>${esc(e.title||'')}</small></div>`
+    : `<div style="margin-bottom:6px">${e.kind==='video'?'▶':'🔗'} <b>${esc(e.title||'')}</b> <a href="${/^https?:\/\//.test(e.url)?esc(e.url):'#'}" target="_blank" rel="noopener" style="word-break:break-all;color:var(--pine)">${esc(e.url)}</a></div>`).join('');
 }
 function detail(d){
   const a = d.answers||{}, m = d.moodboard||{};
@@ -80,7 +90,7 @@ function detail(d){
      <div class="logo">${d.logo?`<img src="${d.logo}" alt="logo">`:`<small>${d.noLogo?'no logo yet':'no logo uploaded'}</small>`}</div>
      <div style="flex:1;min-width:200px"><h2 style="margin:0">${esc(d.name)}</h2>
        <div>${esc(d.contact||'')} ${d.type?`· ${esc(d.type)}`:''} · ${esc((d.lang||'').toUpperCase())}</div>
-       <div style="margin-top:6px"><span class="tag ${d.status==='submitted'?'sub':''}">${d.status==='submitted'?'✓ submitted':'in progress (step '+((d.step||0)+1)+'/3)'}</span> <small>updated ${fmt(d.updatedAt)}${d.submittedAt?' · sent '+fmt(d.submittedAt):''}</small></div></div>
+       <div style="margin-top:6px"><span class="tag ${d.status==='submitted'?'sub':''}">${d.status==='submitted'?'✓ submitted':'in progress (step '+((d.step||0)+1)+'/4)'}</span> <small>updated ${fmt(d.updatedAt)}${d.submittedAt?' · sent '+fmt(d.submittedAt):''}</small></div></div>
      <div style="text-align:right">${plan.name?`<div class="lbl">Plan</div><div class="fd" style="font-size:26px;font-weight:600">${plan.name}</div><small>${plan.tag}</small>`:'<small>no plan chosen yet</small>'}</div>
    </div>
    ${styleBlock(m)}
@@ -94,9 +104,14 @@ function detail(d){
    ${row('Website goals', goals)}${row('Current site / IG', a.site?`<a href="${/^https?:/.test(a.site)?esc(a.site):'#'}" target="_blank">${esc(a.site)}</a>`:'')}
    ${row('More', nl(a.more))}
    <h3 class="h">Moodboard</h3>
+   ${row('Sites they like', refRows(m))}
+   ${row('Their photos', (m.photos||[]).length ? `<div class="gal">${m.photos.map(u=>`<img src="${u}" alt="">`).join('')}</div>` : '')}
+   ${row('Added by them', extraRows(m))}
    ${row('Styles', react.map(([id,k])=>`<span class="chipx">${esc(GP.byId(GP.styles,id).name||id)}: ${lab(k)}</span>`).join(''))}
    ${row('Photo mood', (m.moods||[]).map(x=>`<span class="chipx">${esc(GP.moods.find(y=>y[0]===x)?.[1]||x)}</span>`).join(''))}
    ${row('Comment', nl(m.comment))}
+   <h3 class="h">What they need</h3>
+   ${row('Services', (d.services||[]).map(x=>`<span class="chipx" style="background:var(--c4)">${esc(GP.services.find(y=>y[0]===x)?.[1]||x)}</span>`).join('') + (d.servicesOther?`<span class="chipx">${esc(d.servicesOther)}</span>`:''))}
    <h3 class="h">Plan notes</h3>
    ${row('Notes', nl(d.planNote))}
    <div style="margin-top:20px;display:flex;gap:10px">
