@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Client Inbox · Gubly</title>
+<script src="firebase-config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -92,7 +93,28 @@ textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(90px);background:var(--ink);color:var(--card);padding:11px 20px;border-radius:999px;font:500 15px "Fredoka";z-index:60;transition:transform .3s;pointer-events:none}
 .toast.on{transform:translateX(-50%)}
-@media (max-width:700px){.srch{display:none}.brand span{display:none}.panel{padding:18px}.stats{margin-left:0}}
+.tabsw{display:flex;background:var(--paper);border-radius:999px;padding:3px}
+.tabsw button{border:0;background:transparent;border-radius:999px;padding:7px 14px;font:600 14px "Fredoka"}
+.tabsw button.on{background:var(--ink);color:var(--card)}
+.cl{background:var(--card);border:1.5px solid var(--line);border-radius:24px;padding:16px;box-shadow:var(--sh);display:grid;gap:8px;align-content:start}
+.cl .hd{display:flex;gap:12px;align-items:center}
+.cl .hd img{width:52px;height:52px;object-fit:contain;flex:none}
+.cl h3{margin:0;font:600 21px/1.1 "Fredoka"}
+.lnk{background:var(--paper);border-radius:14px;padding:8px 12px;font:500 13px "Space Mono";overflow-wrap:anywhere;color:var(--pine)}
+.cl .acts .btn{padding:8px 14px;font-size:14px}
+.f-row{display:grid;gap:6px;margin-bottom:14px}
+.f-row>label,.f-lbl{font:600 13px "Fredoka";color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.f-in{border:1.5px solid var(--line);background:var(--paper);border-radius:14px;padding:11px 14px;font-size:16px;width:100%}
+.f-in:focus{outline:2px solid var(--pine);border-color:transparent;background:var(--card)}
+.f-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cks label{display:flex;gap:8px;align-items:center;background:var(--paper);border-radius:12px;padding:9px 12px;font-weight:700;cursor:pointer}
+.cks input,.tick input{width:20px;height:20px;accent-color:var(--pine)}
+.tick{display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:8px;cursor:pointer}
+.cols{display:flex;gap:10px;align-items:center}
+.cols input[type=color]{width:54px;height:44px;border:0;background:none;padding:0}
+.done-box{background:#EBF0D6;border-radius:18px;padding:14px;margin:14px 0}
+@media (max-width:700px){#newC{display:none}.f-2,.cks{grid-template-columns:minmax(0,1fr)}.srch{display:none}.brand span{display:none}.panel{padding:18px}.stats{margin-left:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -102,7 +124,8 @@ textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius
   <span class="badge" id="newCount" hidden></span>
   <div class="sp"></div>
   <input class="srch" id="q" type="search" placeholder="Search clients…" aria-label="Search clients" hidden>
-  <a class="btn alt" href="./Link Maker.dc.html">+ Client link</a>
+  <div class="tabsw" id="tabsw" hidden><button data-v="boards" class="on">Boards</button><button data-v="clients">Clients</button></div>
+  <button class="btn" id="newC" hidden>+ New client</button>
   <button class="btn alt" id="out" hidden>Sign out</button>
 </header>
 
@@ -116,6 +139,11 @@ textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius
   </div>
   <div class="rail" id="rail"></div>
   <div class="grid" id="grid"></div>
+</main>
+<main id="appC" hidden>
+  <div class="head"><h1>Clients</h1><div class="stats"><button class="btn" id="newC2">+ New client</button></div></div>
+  <p style="color:var(--mute);margin:-6px 0 16px">Each client gets a personal studio link. Set their name, language, a note from you, starting colours and which packages they can choose.</p>
+  <div class="grid" id="cgrid"></div>
 </main>
 
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
@@ -131,6 +159,12 @@ const STATUS = [['new','New'],['seen','Seen'],['contacted','Contacted'],['offer'
 const SL = Object.fromEntries(STATUS);
 const PLAN = {once:'Pay once', install:'Installments', monthly:'Monthly subscription'};
 const MASCOT = {cafe:'cup', bakery:'cake', bar:'cheers', restaurant:'chef', retail:'vip'};
+const PK = {website:'Website', social:'Social media', brand:'Logo & branding', menu:'Menu & print', google:'Google & SEO', order:'Online ordering'};
+const TYPES = {cafe:'Café', restaurant:'Restaurant', bar:'Bar', bakery:'Bakery', retail:'Shop'};
+const ADR = {du:'Casual (du)', sie:'Formal (Sie)', mix:'Not sure'};
+const slugify = n => (n || 'client').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'client';
+const linkFor = id => `${location.origin}/c/${id}`;
+let clients = [], view = 'boards', editId = null;
 const planText = d => d.plan === 'install' ? `${PLAN.install} · ${d.months} months` : (PLAN[d.plan] || d.plan);
 let rows = [], filter = 'all', query = '', openId = null, fb = null, demo = false, delArm = null;
 let tt; const toast = m => { const el = $('#toast'); el.textContent = m; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2200); };
@@ -138,7 +172,7 @@ const when = ts => { const d = ts?.toDate ? ts.toDate() : ts instanceof Date ? t
   const m = Math.round((Date.now() - d) / 60000); if (m < 60) return `${Math.max(1, m)} min ago`; if (m < 1440) return `${Math.round(m/60)} h ago`;
   return d.toLocaleDateString(undefined, {day:'numeric', month:'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'}); };
 
-function gate(html){ $('#gate').hidden = false; $('#app').hidden = true; $('#gate').innerHTML = `<div class="gcard">${html}</div>`; }
+function gate(html){ $('#gate').hidden = false; $('#app').hidden = true; $('#appC').hidden = true; $('#tabsw').hidden = true; $('#newC').hidden = true; $('#gate').innerHTML = `<div class="gcard">${html}</div>`; }
 
 /* ---------- rendering ---------- */
 function render(){
@@ -158,12 +192,13 @@ function render(){
     </button>`).join('')
     : `<div class="empty" style="grid-column:1/-1"><img src="assets/mascots/bell.png" alt=""><h2>${rows.length ? 'Nothing here' : 'No boards yet'}</h2><p>${rows.length ? 'Try another filter.' : 'Send a client their studio link from the Link Maker. Their board lands here the moment they press Send.'}</p></div>`;
   if (openId) detail(openId, false);
+  if (view === 'clients') renderClients();
 }
 
 async function detail(id, fresh = true){
   const r = rows.find(x => x.id === id); if (!r){ close(); return; }
   openId = id;
-  const link = `moodboard.html?` + new URLSearchParams({name:r.name, contact:r.contact, type:r.type, lang:r.lang || 'en', c:r.slug || ''});
+  const link = clients.some(c => c.id === r.slug) ? `/c/${encodeURIComponent(r.slug)}` : `moodboard.html?` + new URLSearchParams({name:r.name, contact:r.contact, type:r.type, lang:r.lang || 'en', c:r.slug || ''});
   const pal = (r.palette || []).map(c => `<div><i style="background:${safeHex(c)}"></i>${esc(c)}</div>`).join('');
   $('#panel').innerHTML = `<button class="btn alt x" id="xx">Close ✕</button>
     <span class="st st-${esc(r.status)}">${esc(SL[r.status] || r.status)}</span>
@@ -172,6 +207,8 @@ async function detail(id, fresh = true){
     <div class="acts"><a class="btn" id="dl" download="${esc((r.slug || 'client') + '-moodboard.jpg')}" href="#">Download board</a><button class="btn alt" id="cp">Copy summary</button><a class="btn alt" href="${esc(link)}" target="_blank" rel="noopener">Open their studio ↗</a></div>
     <div class="sec"><h4>Packages</h4><div class="chips">${(r.packages||[]).map(p => `<span class="chip" style="font-size:14px;padding:6px 12px">${esc(p)}</span>`).join('') || '<span class="mt">None picked</span>'}</div></div>
     <div class="sec"><h4>Payment</h4><span class="chip plan" style="font-size:15px;padding:6px 14px">${esc(planText(r))}</span></div>
+    <div class="sec"><h4>Slogan</h4>${r.slogan ? `<div class="msg" style="font:600 20px 'Fredoka'">“${esc(r.slogan)}”</div>` : '<span class="mt">No slogan written</span>'}${r.sloganHelp ? '<div class="chips" style="margin-top:8px"><span class="chip" style="background:var(--c1)">Wants help writing a slogan</span></div>' : ''}</div>
+    <div class="sec"><h4>Tone of voice</h4><div class="chips">${(r.tones||[]).map(x => `<span class="chip" style="font-size:14px;padding:6px 12px">${esc(x)}</span>`).join('') || '<span class="mt">Not chosen</span>'}${r.address ? `<span class="chip plan" style="font-size:14px;padding:6px 12px">${esc(ADR[r.address] || r.address)}</span>` : ''}</div></div>
     <div class="sec"><h4>Their two colors</h4><div class="sw">${(r.colors||[]).map(c => `<div><i style="background:${safeHex(c)}"></i>${esc(c)}</div>`).join('')}</div></div>
     ${pal ? `<div class="sec"><h4>Chosen palette</h4><div class="sw">${pal}</div></div>` : ''}
     <div class="sec"><h4>On their board</h4><ul class="picks">${(r.picks||[]).map(p => `<li>${esc(p)}</li>`).join('') || '<li>Nothing else listed</li>'}</ul></div>
@@ -186,7 +223,66 @@ async function detail(id, fresh = true){
   const img = full || safeImg(r.thumb);
   if (img){ $('#big').src = img; $('#big').hidden = false; $('#dl').href = img; } else $('#dl').hidden = true;
 }
-function close(){ openId = null; $('#sheet').classList.remove('on'); }
+function close(){ openId = null; editId = null; $('#sheet').classList.remove('on'); }
+
+/* ---------- clients ---------- */
+function renderClients(){
+  $('#cgrid').innerHTML = clients.length ? clients.map(c => {
+    const n = rows.filter(r => r.slug === c.id).length;
+    return `<div class="cl"><div class="hd"><img src="assets/mascots/${MASCOT[c.type] || 'cup'}.png" alt=""><div><h3>${esc(c.name)}</h3><div class="mt" style="color:var(--mute);font-size:14px">${esc(c.contact)} · ${esc(TYPES[c.type] || c.type)} · ${c.lang === 'de' ? 'Deutsch' : 'English'}</div></div></div>
+      <div class="lnk">${esc(linkFor(c.id))}</div>
+      <div class="chips">${(c.pk || []).map(k => `<span class="chip">${esc(PK[k] || k)}</span>`).join('')}<span class="chip plan">${n} board${n === 1 ? '' : 's'}</span></div>
+      <div class="acts"><button class="btn" data-copy="${esc(c.id)}">Copy link</button><a class="btn alt" href="/c/${esc(c.id)}" target="_blank" rel="noopener">Open ↗</a><button class="btn alt" data-edit="${esc(c.id)}">Edit</button></div></div>`;
+  }).join('') : `<div class="empty" style="grid-column:1/-1"><img src="assets/mascots/handshake.png" alt=""><h2>No clients yet</h2><p>Create one to get their personal studio link.</p></div>`;
+}
+function clientForm(id){
+  editId = id; openId = null;
+  const c = clients.find(x => x.id === id) || {name:'', contact:'', type:'cafe', lang:'de', note:'', duo:[], pk:Object.keys(PK)};
+  const duo = c.duo?.length === 2 ? c.duo : ['#EE8B4F', '#2C5E3F'];
+  $('#panel').innerHTML = `<button class="btn alt x" id="xx">Close ✕</button>
+    <h2>${id ? 'Edit client' : 'New client'}</h2><p style="color:var(--mute);margin:4px 0 18px">This is what they see when they open their link.</p>
+    <form id="cf">
+      <div class="f-2"><div class="f-row"><label for="cfN">Business name</label><input class="f-in" id="cfN" required maxlength="120" value="${esc(c.name)}" placeholder="Luna Café"></div>
+      <div class="f-row"><label for="cfC">Contact first name</label><input class="f-in" id="cfC" required maxlength="120" value="${esc(c.contact)}" placeholder="Selin"></div></div>
+      <div class="f-2"><div class="f-row"><label for="cfT">Type</label><select class="f-in" id="cfT">${Object.entries(TYPES).map(([k, n]) => `<option value="${k}" ${c.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="f-row"><label for="cfL">Language</label><select class="f-in" id="cfL"><option value="de" ${c.lang === 'de' ? 'selected' : ''}>Deutsch</option><option value="en" ${c.lang === 'en' ? 'selected' : ''}>English</option></select></div></div>
+      <div class="f-row"><label for="cfNote">Personal note (shown on their welcome screen)</label><textarea id="cfNote" maxlength="600" placeholder="Hi Selin, great talking today! Have fun with this, there are no wrong answers.">${esc(c.note || '')}</textarea></div>
+      <div class="f-row"><span class="f-lbl">Starting colours</span><label class="tick"><input type="checkbox" id="cfDuo" ${c.duo?.length === 2 ? 'checked' : ''}>Pre-fill two colours (e.g. from their logo). They can still change them.</label>
+        <div class="cols"><input type="color" id="cfD0" value="${esc(duo[0])}" aria-label="Colour 1"><input type="color" id="cfD1" value="${esc(duo[1])}" aria-label="Colour 2"></div></div>
+      <div class="f-row"><span class="f-lbl">Packages they can choose</span><div class="cks">${Object.entries(PK).map(([k, n]) => `<label><input type="checkbox" name="pk" value="${k}" ${(c.pk || []).includes(k) ? 'checked' : ''}>${n}</label>`).join('')}</div></div>
+      <div id="cfOut"></div>
+      <div class="acts"><button class="btn" type="submit">${id ? 'Save changes' : 'Create client & link'}</button>${id ? '<button class="btn warn" type="button" id="cfDel">Delete client</button>' : ''}</div>
+    </form>`;
+  $('#sheet').classList.add('on');
+}
+async function saveClient(){
+  const pk = [...document.querySelectorAll('input[name=pk]:checked')].map(i => i.value);
+  if (!pk.length){ toast('Pick at least one package'); return; }
+  const data = {name:$('#cfN').value.trim(), contact:$('#cfC').value.trim(), type:$('#cfT').value, lang:$('#cfL').value, note:$('#cfNote').value.trim(),
+    duo:$('#cfDuo').checked ? [$('#cfD0').value.toUpperCase(), $('#cfD1').value.toUpperCase()] : [], pk};
+  const isNew = !editId, id = editId || `${slugify(data.name)}-${Math.random().toString(36).slice(2, 6)}`;
+  try{
+    if (demo){ const i = clients.findIndex(c => c.id === id); i < 0 ? clients.unshift({id, ...data}) : clients[i] = {...clients[i], ...data}; renderClients(); }
+    else {
+      const ts = fb.fs.serverTimestamp(), ref = fb.fs.doc(fb.db, 'clients', id);
+      if (isNew) await fb.fs.setDoc(ref, {...data, createdAt:ts, updatedAt:ts});
+      else await fb.fs.updateDoc(ref, {...data, updatedAt:ts});
+    }
+  }catch(e){ toast('Could not save: ' + (e.code || e.message)); return; }
+  editId = id;
+  $('#cfOut').innerHTML = `<div class="done-box"><b>${isNew ? 'Client created.' : 'Saved.'}</b> Their personal link:<div class="lnk" style="margin:8px 0">${esc(linkFor(id))}</div><div class="acts"><button class="btn" type="button" data-copy="${esc(id)}">Copy link</button><a class="btn alt" href="/c/${esc(id)}" target="_blank" rel="noopener">Open ↗</a></div></div>`;
+  toast(isNew ? 'Client created' : 'Saved');
+}
+async function copyLink(id){ try{ await navigator.clipboard.writeText(linkFor(id)); toast('Link copied'); }catch(e){ toast(linkFor(id)); } }
+function setView(v){
+  view = v; document.querySelectorAll('#tabsw button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('#app').hidden = v !== 'boards'; $('#appC').hidden = v !== 'clients'; $('#q').hidden = v !== 'boards';
+  if (v === 'clients') renderClients();
+}
+$('#tabsw').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v); });
+$('#newC').onclick = $('#newC2').onclick = () => clientForm(null);
+document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (c) copyLink(c.dataset.copy); const ed = e.target.closest('[data-edit]'); if (ed) clientForm(ed.dataset.edit); });
+$('#panel').addEventListener('submit', e => { if (e.target.id === 'cf'){ e.preventDefault(); saveClient(); } });
 
 /* ---------- data actions ---------- */
 async function fullImage(r){
@@ -215,11 +311,17 @@ $('#grid').addEventListener('click', e => { const b = e.target.closest('[data-id
 $('#q').addEventListener('input', e => { query = e.target.value; render(); });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet' || e.target.id === 'xx') close(); });
 $('#panel').addEventListener('click', async e => {
+  if (e.target.id === 'cfDel'){
+    if (delArm !== 'c:' + editId){ delArm = 'c:' + editId; e.target.textContent = 'Click again: link stops working'; return; }
+    delArm = null; const id = editId;
+    try{ if (!demo) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'clients', id)); clients = clients.filter(c => c.id !== id); close(); renderClients(); toast('Client deleted'); }catch(err){ toast('Could not delete'); }
+    return;
+  }
   const r = rows.find(x => x.id === openId); if (!r) return;
   const st = e.target.closest('[data-st]')?.dataset.st;
   if (st) setStatus(r, st);
   if (e.target.id === 'cp'){
-    const text = `${r.name} (${r.contact}, ${r.type})\n📦 ${(r.packages||[]).join(', ')}\n💳 ${planText(r)}\n🎨 ${(r.colors||[]).join(' ')}\n${(r.picks||[]).join('\n')}${r.message ? `\n💬 ${r.message}` : ''}`;
+    const text = `${r.name} (${r.contact}, ${r.type})\n📦 ${(r.packages||[]).join(', ')}\n💳 ${planText(r)}\n💬 ${r.slogan || '-'}${r.sloganHelp ? ' (wants help)' : ''}\n🗣️ ${(r.tones||[]).join(', ')} · ${ADR[r.address] || ''}\n🎨 ${(r.colors||[]).join(' ')}\n${(r.picks||[]).join('\n')}${r.message ? `\n💬 ${r.message}` : ''}`;
     try{ await navigator.clipboard.writeText(text); toast('Summary copied'); }catch(err){ toast('Copy blocked by the browser'); }
   }
   if (e.target.id === 'del'){
@@ -230,27 +332,33 @@ $('#panel').addEventListener('click', async e => {
 $('#panel').addEventListener('focusout', e => { if (e.target.id === 'notes'){ const r = rows.find(x => x.id === openId); if (r) saveNotes(r, e.target.value); } });
 addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
-function showApp(){ $('#gate').hidden = true; $('#app').hidden = false; $('#q').hidden = false; render(); }
+function showApp(){ $('#gate').hidden = true; $('#tabsw').hidden = false; $('#newC').hidden = false; setView(view); render(); }
 
 /* ---------- preview mode (not on Firebase Hosting) ---------- */
 function startDemo(){
   demo = true; $('#demo').hidden = false;
   const ago = m => new Date(Date.now() - m*60000);
   rows = [
-    {id:'s1', name:'Luna Café', contact:'Selin', type:'cafe', lang:'de', slug:'luna-cafe', status:'new', createdAt:ago(12), packages:['Website','Social media'], plan:'install', months:12,
+    {id:'s1', name:'Luna Café', contact:'Selin', type:'cafe', lang:'de', slug:'luna-cafe', status:'new', createdAt:ago(12), packages:['Website','Social media'], plan:'install', months:12, slogan:'Kaffee wie zu Hause', sloganHelp:false, tones:['Warm','Friendly','Down-to-earth'], address:'du',
      colors:['#C2185B','#F6F1E1'], palette:['#C2185B','#F6F1E1','#38E29E','#FFFDF4','#241F15'], picks:['🔤 Fonts: Handwritten (Gluten)','✨ Vibe words: Cozy, Handmade, Warm','📝 Notes: What we love: big windows, plants'], message:'Open Mon–Sat. No pink on the menu please!'},
-    {id:'s2', name:'Brotzeit Bakery', contact:'Jonas', type:'bakery', lang:'en', slug:'brotzeit', status:'contacted', createdAt:ago(60*26), packages:['Logo & branding','Menu & print','Google & SEO'], plan:'once', months:0,
+    {id:'s2', name:'Brotzeit Bakery', contact:'Jonas', type:'bakery', lang:'en', slug:'brotzeit', status:'contacted', createdAt:ago(60*26), packages:['Logo & branding','Menu & print','Google & SEO'], plan:'once', months:0, slogan:'', sloganHelp:true, tones:['Traditional','Warm'], address:'sie',
      colors:['#A47551','#F3E9DC'], palette:['#F3E9DC','#D9B99B','#A47551','#6B4226','#2B1B12'], picks:['🔤 Fonts: Elegant Bistro (DM Serif Display)','✨ Vibe words: Rustic, Warm, Natural'], message:''},
-    {id:'s3', name:'Bar Nocturne', contact:'Aylin', type:'bar', lang:'en', slug:'nocturne', status:'won', createdAt:ago(60*24*9), packages:['Website','Online ordering'], plan:'monthly', months:0,
+    {id:'s3', name:'Bar Nocturne', contact:'Aylin', type:'bar', lang:'en', slug:'nocturne', status:'won', createdAt:ago(60*24*9), packages:['Website','Online ordering'], plan:'monthly', months:0, slogan:'After dark, done right', sloganHelp:false, tones:['Bold','Premium'], address:'mix',
      colors:['#3A0CA3','#FFD60A'], palette:['#0F0F1A','#3A0CA3','#F72585','#4CC9F0','#FFD60A'], picks:['✨ Vibe words: Bold, Luxe, Urban'], message:'Launch before New Year’s Eve.'},
   ];
+  clients = [
+    {id:'luna-cafe-k3f9', name:'Luna Café', contact:'Selin', type:'cafe', lang:'de', note:'Hi Selin! Schön, dass wir gesprochen haben. Viel Spaß damit!', duo:['#C2185B','#F6F1E1'], pk:['website','social','brand','menu']},
+    {id:'brotzeit-a71c', name:'Brotzeit Bakery', contact:'Jonas', type:'bakery', lang:'en', note:'', duo:[], pk:Object.keys(PK)},
+  ];
+  rows[0].slug = 'luna-cafe-k3f9'; rows[1].slug = 'brotzeit-a71c';
   showApp();
 }
 
 /* ---------- boot: Firebase config comes from Hosting's reserved URL ---------- */
 async function boot(){
   let cfg;
-  try{ const res = await fetch('/__/firebase/init.json'); if (!res.ok) throw 0; cfg = await res.json(); }catch(e){ startDemo(); return; }
+  cfg = window.GUBLY_FIREBASE;
+  if (!cfg) try{ const res = await fetch('/__/firebase/init.json'); if (!res.ok) throw 0; cfg = await res.json(); }catch(e){ startDemo(); return; }
   const [app, auth, fs] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
   const a = app.initializeApp(cfg), au = auth.getAuth(a), db = fs.getFirestore(a);
   fb = {db, fs, au, auth};
@@ -268,15 +376,17 @@ async function boot(){
   function listen(){
     gate('<p>Loading boards…</p>');
     const q = fs.query(fs.collection(db, 'moodboards'), fs.orderBy('createdAt', 'desc'), fs.limit(300));
-    unsub = fs.onSnapshot(q, snap => {
+    const u2 = fs.onSnapshot(fs.query(fs.collection(db, 'clients'), fs.orderBy('createdAt', 'desc')), snap => { clients = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === 'clients') renderClients(); }, () => {});
+    const u1 = fs.onSnapshot(q, snap => {
       const keep = Object.fromEntries(rows.map(r => [r.id, r._full]));
       rows = snap.docs.map(d => ({id:d.id, ...d.data(), _full:keep[d.id]}));
       showApp();
     }, err => gate(`<h2>No access</h2><p>This Google account can't read the inbox.</p><div class="err">${esc(err.code || err.message)}</div><p></p><button class="btn alt" id="so">Use another account</button>`));
+    unsub = () => { u1(); u2(); };
   }
   auth.onAuthStateChanged(au, async user => {
     if (unsub){ unsub(); unsub = null; }
-    $('#out').hidden = !user; $('#q').hidden = true; rows = []; close();
+    $('#out').hidden = !user; $('#q').hidden = true; rows = []; clients = []; close();
     if (!user){ signInCard(); return; }
     try{
       const own = await fs.getDoc(fs.doc(db, 'config', 'owner'));

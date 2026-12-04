@@ -1,24 +1,38 @@
 # Gubly portal: where things are
 
-| What | Address (after deploy) | Who |
-|---|---|---|
-| Portal home + menu | `https://gubly-customer.web.app/` | you |
-| **Client Inbox** (boards clients send) | `https://gubly-customer.web.app/admin` | you only (Google sign-in) |
-| Link Maker (make a client's link) | `https://gubly-customer.web.app/Link Maker.dc` | you |
-| Mood Board Studio (send to clients) | `https://gubly-customer.web.app/moodboard?name=…` | clients |
+The site runs on **Vercel** (hosting) and **Firebase** (database + your Google sign-in).
+`DOMAIN` below = your Vercel address, e.g. `gubly-customer.vercel.app`.
 
-## One-time setup (about 10 minutes)
+| What | Address | Who |
+|---|---|---|
+| **Your admin panel** (boards + clients) | `https://DOMAIN/admin` (also `https://DOMAIN/`) | you only (Google sign-in) |
+| **A client's studio** | `https://DOMAIN/c/<client-id>` (copy it from Admin → Clients) | that client |
+| Portal menu | `https://DOMAIN/index` | you |
+
+## Make a link for a client
+
+Admin → **Clients** → **+ New client** → business name, contact first name, type, language,
+a personal note, optional starting colours, and which packages they may choose → **Create client & link** → **Copy link**.
+Edit any time; the client sees changes next time they open the link. Deleting a client makes their link stop working.
+
+## One-time Firebase setup (about 10 minutes)
 
 1. **Firestore**: Firebase console → project `gubly-customer` → *Build → Firestore Database → Create database* (production mode, region `eur3` or `europe-west3`).
 2. **Google sign-in**: *Build → Authentication → Get started → Sign-in method → Google → Enable*.
-3. **Deploy** from this folder on your computer:
+3. **Allow your Vercel domain**: *Authentication → Settings → Authorized domains → Add domain* → `DOMAIN`.
+4. **Web config**: *Project settings → General → Your apps → Web app (</>)* → copy the `firebaseConfig` object into
+   `firebase-config.js` (replace `null`). This config is public by design; the security rules protect your data.
+5. **Security rules**, from this folder on your computer:
    ```
-   firebase deploy --only hosting,firestore:rules
+   firebase deploy --only firestore:rules
    ```
-4. Open `/admin`, sign in with your Google account and press **Make this account the owner**.
-   Do this right after deploying: the first account to claim the inbox owns it, and nobody can change that afterwards (except you, by deleting `config/owner` in the Firestore console).
+6. Open `/admin`, sign in with Google and press **Make this account the owner**.
+   Do this right after setup: the first account to claim the inbox owns it, and nobody can change that afterwards
+   (except you, by deleting `config/owner` in the Firestore console).
+
+Until step 4 is done the admin page shows sample data and the studio falls back to "download + send by email".
 
 ## How a board reaches you
 
-Client presses **Send to Gubly** → the board is saved in Firestore (`moodboards` collection; full image in `moodboards/{id}/files/image`) → it appears instantly in `/admin` with a **New** badge.
-If Firebase can't be reached, the client's browser downloads the picture and copies a summary instead, and asks them to send it by email/WhatsApp (optionally set `OWNER_EMAIL` / `OWNER_WHATSAPP` at the top of the script in `moodboard.html`).
+Client presses **Send to Gubly** → the board is saved in Firestore (`moodboards`; full image in `moodboards/{id}/files/image`)
+→ it appears instantly in `/admin` with a **New** badge: packages, payment plan, slogan, tone of voice, du/Sie, colours, palette, picks and their message.

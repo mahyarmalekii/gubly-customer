@@ -1,0 +1,9 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/c/:slug", "destination": "/moodboard" }
+  ],
+  "redirects": [
+    { "source": "/", "destination": "/admin", "permanent": false }
+  ]
+}

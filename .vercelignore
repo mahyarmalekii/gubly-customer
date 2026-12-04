@@ -1,0 +1,6 @@
+design_handoff_client_portal
+uploads
+*.md
+firebase.json
+.firebaserc
+firestore.rules

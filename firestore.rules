@@ -24,10 +24,29 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Per-client settings you make in /admin → Clients. The studio at /c/<id> reads them.
+    match /clients/{id} {
+      allow read: if true;
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['name', 'contact', 'type', 'lang', 'note', 'duo', 'pk', 'createdAt', 'updatedAt'])
+        && str(request.resource.data.name, 120)
+        && str(request.resource.data.contact, 120)
+        && str(request.resource.data.note, 600)
+        && request.resource.data.lang in ['en', 'de']
+        && request.resource.data.duo is list && request.resource.data.duo.size() <= 2
+        && request.resource.data.pk is list && request.resource.data.pk.size() <= 10;
+      allow delete: if isOwner();
+    }
+
     match /moodboards/{id} {
       allow create: if request.resource.data.keys().hasOnly([
             'slug', 'name', 'contact', 'type', 'lang', 'packages', 'plan', 'months',
+            'slogan', 'sloganHelp', 'tones', 'address',
             'message', 'picks', 'colors', 'palette', 'thumb', 'status', 'createdAt'])
+        && str(request.resource.data.slogan, 120)
+        && request.resource.data.sloganHelp is bool
+        && request.resource.data.tones is list && request.resource.data.tones.size() <= 3
+        && request.resource.data.address in ['du', 'sie', 'mix']
         && str(request.resource.data.slug, 120)
         && str(request.resource.data.name, 120)
         && str(request.resource.data.contact, 120)

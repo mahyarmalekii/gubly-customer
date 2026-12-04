@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if (/^\/c\//.test(location.pathname)) document.write('<base href="/">');</script>
+<script src="firebase-config.js"></script>
 <title>Mood Board Studio · Gubly</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -232,6 +234,15 @@ button{cursor:pointer}
 .plans b{font:600 16px "Fredoka";display:block}.plans span{font-size:13px;color:var(--mute)}
 .months{display:flex;flex-wrap:wrap;gap:6px;padding-left:34px}.months button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px;font:600 14px "Fredoka"}.months button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .sum div span.v{font:600 14px "Fredoka";text-align:right}
+.tones{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.tones button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 15px;font:600 14px "Fredoka"}
+.tones button.on{background:var(--pine);color:#fff;border-color:var(--pine)}
+.inbig{width:100%;border:2px solid var(--line);background:var(--paper);border-radius:18px;padding:14px 16px;font:500 20px "Fredoka";margin-bottom:8px}
+.inbig:focus{outline:none;border-color:var(--pine);background:var(--card)}
+.tick{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-bottom:20px;cursor:pointer}
+.tick input{width:22px;height:22px;accent-color:var(--pine)}
+.bubble{background:#FFF4D9;border-radius:20px 20px 20px 6px;padding:12px 16px;margin:0 0 16px;font-weight:700;white-space:pre-wrap}
+.bubble small{display:block;font:600 12px "Fredoka";color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
 @media (max-width:600px){.duo,.pk,.gp{grid-template-columns:minmax(0,1fr)}.card{padding:22px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -303,7 +314,7 @@ button{cursor:pointer}
 <div class="toast" id="toast"></div>
 <canvas class="conf" id="conf"></canvas>
 
-<script>
+<script type="module">
 {
 /* ---------- config: set these to receive boards directly ---------- */
 // Boards are saved to Firestore (collection "moodboards") and show up in admin.html.
@@ -319,14 +330,16 @@ const W = 1600, H = 1000;
 
 /* ---------- personalisation via link params (same as Link Maker) ---------- */
 const q = new URLSearchParams(location.search);
+const pathSlug = (location.pathname.match(/^\/c\/([a-z0-9-]{1,80})\/?$/) || [])[1] || '';
 const client = {
-  name: q.get('name') || 'Luna Café',
-  contact: q.get('contact') || 'Selin',
+  name: q.get('name') || (pathSlug ? 'your business' : 'Luna Café'),
+  contact: q.get('contact') || (pathSlug ? 'there' : 'Selin'),
   type: q.get('type') || 'cafe',
-  slug: (q.get('c') || q.get('name') || 'demo').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+  slug: pathSlug || (q.get('c') || q.get('name') || 'demo').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+  note: '', duo: null, pk: null,   // set per client in /admin → Clients
 };
 const MASCOT = {cafe:'cup', bakery:'cake', bar:'cheers', restaurant:'chef', retail:'vip'};
-const KEY = 'gubly-mood-' + client.slug;
+let KEY = 'gubly-mood-' + client.slug;
 
 /* ---------- i18n ---------- */
 const T = {
@@ -364,9 +377,15 @@ Object.assign(T.en, {
   pn:['Your duo','Soft & airy','Bold contrast','Neighbours','Warm neutrals','After dark'],
   duoH:'Palettes from your 2 colors', duoP:'Change the two colors, the palettes update.',
   s1s:'Step 1 of 2', pkH:'What do you need?', pkP:'Pick everything you are interested in. We will send you a tailored offer.',
-  pk:{website:['Website','Design & build of your site'],social:['Social media','Posts, stories & content plan'],brand:['Logo & branding','Logo, colors, fonts, brand guide'],photo:['Photo & video','Shoot of your food, place & team'],menu:['Menu & print','Menus, flyers, signs, cards'],google:['Google & SEO','Google profile, reviews, being found'],order:['Online ordering','Order, reserve or book online']},
+  pk:{website:['Website','Design & build of your site'],social:['Social media','Posts, stories & content plan'],brand:['Logo & branding','Logo, colors, fonts, brand guide'],menu:['Menu & print','Menus, flyers, signs, cards'],google:['Google & SEO','Google profile, reviews, being found'],order:['Online ordering','Order, reserve or book online']},
   planH:'How would you like to pay?', plans:{once:['Pay once','One invoice for the whole project'],install:['Installments','Split the total into equal monthly payments'],monthly:['Monthly subscription','A fixed monthly fee instead of one big payment']},
   mo:'months', next:'Next', pkNeed:'Pick at least one package 🙂', sumPk:'Packages', sumPlan:'Payment', sending:'Sending…',
+  step:'Step', of:'of', wdH:'Your words', wdP:'How should your website sound? This helps us write your texts.',
+  sloH:'Your slogan', sloPh:'e.g. Coffee that feels like home', sloHelp:"I don't have one yet, help me write it",
+  toneH:'Tone of voice (pick up to 3)', toneMax:'Up to 3 tones 🙂',
+  tones:['Friendly','Professional','Playful','Elegant','Bold','Calm','Witty','Warm','Premium','Down-to-earth','Modern','Traditional'],
+  adrH:'How should we talk to your guests?', adr:{du:['Casual (du)','“Hi! Nice to have you here.”'],sie:['Formal (Sie)','“Welcome, we are glad you are here.”'],mix:['Not sure','We suggest what fits your place']},
+  sumSlo:'Slogan', sumTone:'Tone', sumAdr:'Address', helpMe:'needs help writing one', noteFrom:'A note from Gubly',
   doneP2:"We couldn't send it automatically, so the picture was downloaded and a summary copied. Please send both to Gubly by email or WhatsApp."
 });
 Object.assign(T.de, {
@@ -376,9 +395,15 @@ Object.assign(T.de, {
   pn:['Dein Duo','Sanft & luftig','Starker Kontrast','Nachbarn','Warme Neutrale','Nachtschwärmer'],
   duoH:'Paletten aus deinen 2 Farben', duoP:'Ändere die zwei Farben, die Paletten passen sich an.',
   s1s:'Schritt 1 von 2', pkH:'Was brauchst du?', pkP:'Wähle alles, was dich interessiert. Wir schicken dir ein passendes Angebot.',
-  pk:{website:['Website','Design & Umsetzung deiner Seite'],social:['Social Media','Posts, Stories & Content-Plan'],brand:['Logo & Branding','Logo, Farben, Schriften, Brand Guide'],photo:['Foto & Video','Shooting von Essen, Laden & Team'],menu:['Speisekarte & Print','Karten, Flyer, Schilder, Visitenkarten'],google:['Google & SEO','Google-Profil, Bewertungen, gefunden werden'],order:['Online bestellen','Bestellen, reservieren oder buchen']},
+  pk:{website:['Website','Design & Umsetzung deiner Seite'],social:['Social Media','Posts, Stories & Content-Plan'],brand:['Logo & Branding','Logo, Farben, Schriften, Brand Guide'],menu:['Speisekarte & Print','Karten, Flyer, Schilder, Visitenkarten'],google:['Google & SEO','Google-Profil, Bewertungen, gefunden werden'],order:['Online bestellen','Bestellen, reservieren oder buchen']},
   planH:'Wie möchtest du zahlen?', plans:{once:['Einmalzahlung','Eine Rechnung für das ganze Projekt'],install:['Ratenzahlung','Gesamtbetrag in gleiche Monatsraten aufteilen'],monthly:['Monats-Abo','Fester Monatsbetrag statt einer großen Zahlung']},
   mo:'Monate', next:'Weiter', pkNeed:'Wähle mindestens ein Paket 🙂', sumPk:'Pakete', sumPlan:'Zahlung', sending:'Wird gesendet…',
+  step:'Schritt', of:'von', wdH:'Deine Worte', wdP:'Wie soll deine Website klingen? So können wir deine Texte schreiben.',
+  sloH:'Dein Slogan', sloPh:'z. B. Kaffee wie zu Hause', sloHelp:'Hab noch keinen, helft mir dabei',
+  toneH:'Tonalität (bis zu 3)', toneMax:'Bis zu 3 Töne 🙂',
+  tones:['Freundlich','Professionell','Verspielt','Elegant','Mutig','Ruhig','Witzig','Herzlich','Premium','Bodenständig','Modern','Traditionell'],
+  adrH:'Wie sollen wir deine Gäste ansprechen?', adr:{du:['Locker (du)','„Hi! Schön, dass du da bist.“'],sie:['Förmlich (Sie)','„Willkommen, schön, dass Sie da sind.“'],mix:['Weiß nicht','Wir schlagen vor, was passt']},
+  sumSlo:'Slogan', sumTone:'Tonalität', sumAdr:'Ansprache', helpMe:'braucht Hilfe beim Schreiben', noteFrom:'Eine Nachricht von Gubly',
   doneP2:'Automatisch senden hat nicht geklappt, deshalb wurde das Bild heruntergeladen und eine Zusammenfassung kopiert. Bitte schick beides per E-Mail oder WhatsApp an Gubly.'
 });
 let lang = q.get('lang') === 'de' ? 'de' : 'en';
@@ -436,7 +461,7 @@ function genPalettes(a, b){
 }
 
 /* ---------- state + history ---------- */
-const DEF = () => ({items:[], bg:'dots', duo:['#EE8B4F','#2C5E3F'], myPal:null, order:{pk:[], plan:'once', months:6, msg:''}});
+const DEF = () => ({items:[], bg:'dots', duo:client.duo ? [...client.duo] : ['#EE8B4F','#2C5E3F'], myPal:null, order:{pk:[], plan:'once', months:6, msg:'', slogan:'', sloganHelp:false, tones:[], address:'mix'}});
 let S = DEF();
 let sel = null, hist = [], fut = [], zoom = 1, fitMode = true, tab = 0;
 const snap = () => JSON.stringify(S);
@@ -726,7 +751,7 @@ function renderWelcome(){
   let h = '';
   if (wStep === 1) h = `<div class="hero-w"><div><span class="stick"><i></i>${esc(t('made'))}&nbsp;${esc(client.name)}</span>
       <h2>${esc(t('hi'))} ${esc(client.contact)}, ${esc(t('w1h'))}</h2></div><img src="assets/mascots/${MASCOT[client.type] || 'cup'}.png" alt=""></div>
-    <p>${esc(t('w1p'))}</p>
+    ${client.note ? `<div class="bubble"><small>${esc(t('noteFrom'))}</small>${esc(client.note)}</div>` : ''}<p>${esc(t('w1p'))}</p>
     <div class="duo">${[0,1].map(i => `<div class="slot ${slot === i ? 'on' : ''}" data-slot="${i}"><label class="dot" id="dot${i}" style="background:${d[i]}"><input type="color" data-ci="${i}" value="${d[i]}" aria-label="${esc(t('color'))} ${i+1}"></label><div><b>${esc(t('color'))} ${i+1}</b><span id="hex${i}">${d[i].toUpperCase()}</span></div></div>`).join('')}</div>
     <h4 class="f" style="margin:0 0 8px">${esc(t('quick'))}</h4>
     <div class="qp">${QP.map(c => `<button data-qp="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
@@ -856,7 +881,7 @@ async function download(){
 $('#save').onclick = download;
 
 /* ---------- send: packages + payment -> review -> Firestore ---------- */
-const PKG = [{id:'website',m:'laptop'},{id:'social',m:'megaphone'},{id:'brand',m:'pencil'},{id:'photo',m:'camera'},{id:'menu',m:'menu'},{id:'google',m:'bell'},{id:'order',m:'handshake'}];
+const PKG = [{id:'website',m:'laptop'},{id:'social',m:'megaphone'},{id:'brand',m:'pencil'},{id:'menu',m:'menu'},{id:'google',m:'bell'},{id:'order',m:'handshake'}];
 let sStep = 1, prevUrl = '';
 const planLabel = (L = lang) => { const o = S.order, P = T[L].plans[o.plan][0]; return o.plan === 'install' ? `${P} · ${o.months} ${T[L].mo}` : P; };
 function summary(L = lang){
@@ -864,6 +889,9 @@ function summary(L = lang){
   return [
     ['📦', X('sumPk'), S.order.pk.map(id => T[L].pk[id][0]), 1],
     ['💳', X('sumPlan'), [planLabel(L)], 1],
+    ['💬', X('sumSlo'), [S.order.slogan ? `“${S.order.slogan}”` + (S.order.sloganHelp ? ` (${X('helpMe')})` : '') : (S.order.sloganHelp ? X('helpMe') : '')].filter(Boolean), 1],
+    ['🗣️', X('sumTone'), S.order.tones.map(i => T[L].tones[i]), 1],
+    ['👋', X('sumAdr'), [T[L].adr[S.order.address][0]], 1],
     ['🎨', X('sumPal'), by('pal').map(i => `${i.data.n} (${i.data.c.join(' ')})`)],
     ['🟠', X('sumSw'), by('sw').map(i => i.data.c.toUpperCase())],
     ['🔤', X('sumFont'), by('font').map(i => `${i.data.n} (${i.data.d})`)],
@@ -874,21 +902,32 @@ function summary(L = lang){
   ].filter(r => r[2].length);
 }
 const summaryText = (L = lang) => `${client.name} (${client.contact})\n\n` + summary(L).map(([e, k, v]) => `${e} ${k}: ${v.join(', ')}`).join('\n') + (S.order.msg ? `\n\n💬 ${S.order.msg}` : '');
+const offered = () => PKG.filter(p => !client.pk || client.pk.includes(p.id));
+const stepTag = n => `${t('step')} ${n} ${t('of')} 3`;
 function renderSend(){
-  const o = S.order, P = t('pk'), L = t('plans');
-  $('#sDots').innerHTML = [1,2].map(i => `<i class="${i <= sStep ? 'on' : ''}"></i>`).join('');
+  const o = S.order, P = t('pk'), L = t('plans'), A = t('adr');
+  $('#sDots').innerHTML = [1,2,3].map(i => `<i class="${i <= sStep ? 'on' : ''}"></i>`).join('');
   let h = '';
-  if (sStep === 1) h = `<span class="stick"><i></i>${esc(t('s1s'))}</span><h2>${esc(t('pkH'))}</h2><p>${esc(t('pkP'))}</p>
-    <div class="pk">${PKG.map(p => `<button data-pk="${p.id}" class="${o.pk.includes(p.id) ? 'on' : ''}" aria-pressed="${o.pk.includes(p.id)}"><img src="assets/mascots/${p.m}.png" alt=""><div><b>${esc(P[p.id][0])}</b><span>${esc(P[p.id][1])}</span></div><i class="ck">✓</i></button>`).join('')}</div>
+  if (sStep === 1) h = `<span class="stick"><i></i>${esc(stepTag(1))}</span><h2>${esc(t('wdH'))}</h2><p>${esc(t('wdP'))}</p>
+    <h4 class="f" style="margin:0 0 8px">${esc(t('sloH'))}</h4>
+    <input class="inbig" id="slo" maxlength="120" value="${esc(o.slogan)}" placeholder="${esc(t('sloPh'))}">
+    <label class="tick"><input type="checkbox" id="sloHelp" ${o.sloganHelp ? 'checked' : ''}>${esc(t('sloHelp'))}</label>
+    <h4 class="f" style="margin:0 0 8px">${esc(t('toneH'))}</h4>
+    <div class="tones">${t('tones').map((n, i) => `<button data-tone="${i}" class="${o.tones.includes(i) ? 'on' : ''}" aria-pressed="${o.tones.includes(i)}">${esc(n)}</button>`).join('')}</div>
+    <h4 class="f" style="margin:0 0 8px">${esc(t('adrH'))}</h4>
+    <div class="plans">${['du','sie','mix'].map(k => `<button data-adr="${k}" class="${o.address === k ? 'on' : ''}"><i class="rd"></i><div><b>${esc(A[k][0])}</b><span>${esc(A[k][1])}</span></div></button>`).join('')}</div>
+    <div class="acts"><button class="btn" data-s="2">${esc(t('next'))} →</button></div>`;
+  if (sStep === 2) h = `<span class="stick"><i></i>${esc(stepTag(2))}</span><h2>${esc(t('pkH'))}</h2><p>${esc(t('pkP'))}</p>
+    <div class="pk">${offered().map(p => `<button data-pk="${p.id}" class="${o.pk.includes(p.id) ? 'on' : ''}" aria-pressed="${o.pk.includes(p.id)}"><img src="assets/mascots/${p.m}.png" alt=""><div><b>${esc(P[p.id][0])}</b><span>${esc(P[p.id][1])}</span></div><i class="ck">✓</i></button>`).join('')}</div>
     <h4 class="f" style="margin:0 0 8px">${esc(t('planH'))}</h4>
     <div class="plans">${['once','install','monthly'].map(k => `<button data-plan="${k}" class="${o.plan === k ? 'on' : ''}"><i class="rd"></i><div><b>${esc(L[k][0])}</b><span>${esc(L[k][1])}</span></div></button>` +
       (k === 'install' && o.plan === 'install' ? `<div class="months">${[3,6,12].map(m => `<button data-mo="${m}" class="${o.months === m ? 'on' : ''}">${m} ${esc(t('mo'))}</button>`).join('')}</div>` : '')).join('')}</div>
-    <div class="acts"><button class="btn" data-s="2">${esc(t('next'))} →</button></div>`;
-  if (sStep === 2) h = `<span class="stick"><i></i>${esc(t('almost'))}</span><h2>${esc(t('sendH'))}</h2>
+    <div class="acts"><button class="btn" data-s="3">${esc(t('next'))} →</button><button class="btn alt" data-s="1">← ${esc(t('back2'))}</button></div>`;
+  if (sStep === 3) h = `<span class="stick"><i></i>${esc(stepTag(3))}</span><h2>${esc(t('sendH'))}</h2>
     <img class="prev" src="${prevUrl}" alt="">
     <div class="sum">${summary().map(([e, k, v, txt]) => `<div>${e} ${esc(k)}<span class="v">${esc(txt ? v.join(', ') : v.length)}</span></div>`).join('')}</div>
     <textarea class="ta" id="sMsg" placeholder="${esc(t('msgPh'))}">${esc(o.msg || '')}</textarea>
-    <div class="acts"><button class="btn" id="sGo">${esc(t('sendGo'))}</button><button class="btn alt" data-s="1">← ${esc(t('back2'))}</button><button class="btn alt" id="sDl">${esc(t('dl'))}</button></div>`;
+    <div class="acts"><button class="btn" id="sGo">${esc(t('sendGo'))}</button><button class="btn alt" data-s="2">← ${esc(t('back2'))}</button><button class="btn alt" id="sDl">${esc(t('dl'))}</button></div>`;
   $('#sBody').innerHTML = h;
 }
 $('#send').onclick = async () => {
@@ -899,19 +938,23 @@ $('#send').onclick = async () => {
 $('#sBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const o = S.order;
   if (b.dataset.pk){ o.pk = o.pk.includes(b.dataset.pk) ? o.pk.filter(x => x !== b.dataset.pk) : [...o.pk, b.dataset.pk]; persist(); renderSend(); }
+  else if (b.dataset.tone){ const i = +b.dataset.tone; if (o.tones.includes(i)) o.tones = o.tones.filter(x => x !== i); else if (o.tones.length >= 3){ toast(t('toneMax')); return; } else o.tones = [...o.tones, i]; persist(); renderSend(); }
+  else if (b.dataset.adr){ o.address = b.dataset.adr; persist(); renderSend(); }
   else if (b.dataset.plan){ o.plan = b.dataset.plan; persist(); renderSend(); }
   else if (b.dataset.mo){ o.months = +b.dataset.mo; persist(); renderSend(); }
-  else if (b.dataset.s){ if (b.dataset.s === '2' && !o.pk.length){ toast(t('pkNeed')); return; } sStep = +b.dataset.s; renderSend(); $('#mSend .card').scrollTop = 0; }
+  else if (b.dataset.s){ if (b.dataset.s === '3' && !o.pk.length){ toast(t('pkNeed')); return; } sStep = +b.dataset.s; renderSend(); $('#mSend .card').scrollTop = 0; }
   else if (b.id === 'sDl') download();
   else if (b.id === 'sGo') submit(b);
 });
-$('#sBody').addEventListener('input', e => { if (e.target.id === 'sMsg'){ S.order.msg = e.target.value.slice(0, 3000); persist(); } });
+$('#sBody').addEventListener('change', e => { if (e.target.id === 'sloHelp'){ S.order.sloganHelp = e.target.checked; persist(); } });
+$('#sBody').addEventListener('input', e => { if (e.target.id === 'sMsg'){ S.order.msg = e.target.value.slice(0, 3000); persist(); } if (e.target.id === 'slo'){ S.order.slogan = e.target.value.slice(0, 120); persist(); } });
 
-/* Firebase: config comes from the hosting's reserved /__/firebase/init.json, so nothing to paste here */
+/* Firebase: config from firebase-config.js (Vercel) or Firebase Hosting's reserved /__/firebase/init.json */
 let fbP = null;
 function fb(){
   return fbP || (fbP = (async () => {
-    const cfg = await (await fetch('/__/firebase/init.json')).json();
+    const cfg = window.GUBLY_FIREBASE || await (await fetch('/__/firebase/init.json')).json();
+    if (!cfg || !cfg.projectId) throw new Error('Firebase not configured');
     const app = await import(FIREBASE_SDK + 'firebase-app.js'), fs = await import(FIREBASE_SDK + 'firebase-firestore.js');
     return {db:fs.getFirestore(app.initializeApp(cfg)), fs};
   })());
@@ -924,7 +967,8 @@ async function submit(btn){
   const o = S.order, doc = {
     slug:client.slug, name:client.name.slice(0, 120), contact:client.contact.slice(0, 120), type:client.type.slice(0, 30), lang,
     packages:o.pk.map(id => T.en.pk[id][0]), plan:o.plan, months:o.plan === 'install' ? o.months : 0,
-    message:(o.msg || '').slice(0, 3000), picks:summary('en').slice(2).map(([e, k, v]) => `${e} ${k}: ${v.join(', ')}`.slice(0, 1500)),
+    slogan:(o.slogan || '').slice(0, 120), sloganHelp:!!o.sloganHelp, tones:o.tones.map(i => T.en.tones[i]), address:o.address,
+    message:(o.msg || '').slice(0, 3000), picks:summary('en').slice(5).map(([e, k, v]) => `${e} ${k}: ${v.join(', ')}`.slice(0, 1500)),
     colors:[...S.duo], palette:S.myPal ? S.myPal.c : [], image:'', status:'new',
   };
   doc.thumb = await exportPNG('image/jpeg', .25, .75);
@@ -979,10 +1023,24 @@ function setLang(l){
 $('#en').onclick = () => setLang('en'); $('#de').onclick = () => setLang('de');
 
 /* ---------- boot ---------- */
+async function loadClient(){
+  if (!pathSlug) return;
+  try{
+    const {db, fs} = await timeout(fb(), 6000);
+    const d = await timeout(fs.getDoc(fs.doc(db, 'clients', pathSlug)), 6000);
+    if (!d.exists()) return;
+    const c = d.data();
+    Object.assign(client, {name:c.name || client.name, contact:c.contact || client.contact, type:c.type || client.type, note:c.note || '',
+      duo:Array.isArray(c.duo) && c.duo.length === 2 ? c.duo : null, pk:Array.isArray(c.pk) && c.pk.length ? c.pk : null});
+    if (!q.get('lang') && (c.lang === 'de' || c.lang === 'en')) lang = c.lang;
+  }catch(e){ console.warn('Client settings not loaded', e); }
+}
+await loadClient();
+S = DEF(); lastSnap = snap();
 $('#cName').textContent = client.name;
 document.title = `${client.name} · Mood Board Studio`;
 let restored = false;
-try{ const s = localStorage.getItem(KEY); if (s){ const d = DEF(), v = JSON.parse(s); S = {...d, ...v, order:{...d.order, ...(v.order || {})}}; restored = S.items?.length > 0; } }catch(e){}
+try{ const s = localStorage.getItem(KEY); if (s){ const d = DEF(), v = JSON.parse(s); S = {...d, ...v, order:{...d.order, ...(v.order || {})}}; S.order.pk = S.order.pk.filter(id => T.en.pk[id]); restored = S.items?.length > 0; } }catch(e){}
 lastSnap = snap();
 setLang(lang); syncHist(); fitZoom();
 if (!restored){ renderWelcome(); open_('#mWelcome'); } else toast(t('saved'));
