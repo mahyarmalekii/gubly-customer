@@ -375,11 +375,13 @@ async function boot(){
   fb = {db, fs};
   // No sign-in: anyone with this page's address can see and manage the boards.
   gate('<p>Loading boards…</p>');
+  let loaded = false;
+  setTimeout(() => { if (!loaded) gate(`<h2>Can't reach the database yet</h2><p>If you haven't yet: in the Firebase console create the <b>Firestore Database</b> for project <code>gubly-customer</code>, then paste <code>firestore.rules</code> into its <b>Rules</b> tab and press <b>Publish</b>. This page keeps trying and opens by itself once it works.</p>`); }, 12000);
   fs.onSnapshot(fs.query(fs.collection(db, 'clients'), fs.orderBy('createdAt', 'desc')), snap => { clients = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === 'clients') renderClients(); }, () => {});
   fs.onSnapshot(fs.query(fs.collection(db, 'moodboards'), fs.orderBy('updatedAt', 'desc'), fs.limit(300)), snap => {
     const keep = Object.fromEntries(rows.map(r => [r.id, r]));
     rows = snap.docs.map(d => { const v = d.data(), o = keep[d.id]; return {id:d.id, ...v, _full:o && String(o.sentAt?.seconds) === String(v.sentAt?.seconds) ? o._full : undefined}; });
-    showApp();
+    loaded = true; showApp();
   }, err => gate(`<h2>Database not ready</h2><p>Create the Firestore database in the Firebase console and publish the rules from <code>firestore.rules</code> (see SETUP.md), then reload.</p><div class="err">${esc(err.code || err.message)}</div>`));
 }
 boot();
