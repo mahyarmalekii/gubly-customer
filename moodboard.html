@@ -204,6 +204,35 @@ button{cursor:pointer}
   .dock{right:12px;bottom:84px}
   .dock .bgs{display:none}
 }
+.wdots{display:flex;gap:6px;margin:0 40px 16px 0}.wdots i{height:6px;flex:1;border-radius:9px;background:rgba(36,31,21,.1)}.wdots i.on{background:var(--pine)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:6px 0 16px}
+.slot{border:2px solid var(--line);border-radius:22px;padding:12px;display:flex;align-items:center;gap:12px;background:var(--paper);cursor:pointer}
+.slot.on{border-color:var(--ink);background:var(--card)}
+.slot .dot{width:60px;height:60px;border-radius:50%;flex:none;position:relative;box-shadow:inset 0 0 0 4px rgba(255,255,255,.55),0 4px 10px rgba(36,31,21,.15);cursor:pointer}
+.slot .dot input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.slot b{display:block;font:600 16px "Fredoka"}.slot span{font:500 13px "Space Mono";color:var(--mute)}
+.qp{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.qp button{width:36px;height:36px;border-radius:50%;border:2px solid rgba(36,31,21,.14);transition:transform .12s}.qp button:hover{transform:scale(1.15)}
+.gp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.gp button{border:2px solid var(--line);background:var(--card);border-radius:18px;padding:8px;text-align:left}
+.gp button.on{border-color:var(--pine);box-shadow:0 0 0 3px #C4D89B}
+.gp i{display:flex;height:58px;border-radius:12px;overflow:hidden;margin-bottom:6px}.gp i s{flex:1}
+.gp b{font:600 14px "Fredoka";padding:0 4px}
+.pk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.pk button{display:flex;gap:10px;align-items:center;border:2px solid var(--line);background:var(--card);border-radius:18px;padding:10px;text-align:left}
+.pk button.on{border-color:var(--pine);background:#EBF0D6}
+.pk img{width:42px;height:42px;object-fit:contain;flex:none}
+.pk b{display:block;font:600 15px "Fredoka"}.pk span{font-size:12.5px;color:var(--mute);line-height:1.3;display:block}
+.pk .ck{margin-left:auto;width:24px;height:24px;border-radius:50%;border:2px solid rgba(36,31,21,.2);flex:none;display:grid;place-items:center;font:700 13px sans-serif;font-style:normal;color:transparent}
+.pk .on .ck{background:var(--pine);border-color:var(--pine);color:#fff}
+.plans{display:grid;gap:8px;margin-bottom:18px}
+.plans>button{border:2px solid var(--line);background:var(--card);border-radius:18px;padding:12px 14px;text-align:left;display:flex;gap:12px;align-items:center}
+.plans>button.on{border-color:var(--pine);background:#EBF0D6}
+.plans .rd{width:22px;height:22px;border-radius:50%;border:2px solid rgba(36,31,21,.3);flex:none}
+.plans .on .rd{border:7px solid var(--pine)}
+.plans b{font:600 16px "Fredoka";display:block}.plans span{font-size:13px;color:var(--mute)}
+.months{display:flex;flex-wrap:wrap;gap:6px;padding-left:34px}.months button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px;font:600 14px "Fredoka"}.months button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.sum div span.v{font:600 14px "Fredoka";text-align:right}
+@media (max-width:600px){.duo,.pk,.gp{grid-template-columns:minmax(0,1fr)}.card{padding:22px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -246,39 +275,20 @@ button{cursor:pointer}
 <div class="ft" id="ft"></div>
 
 <div class="mod" id="mWelcome"><div class="card">
-  <div class="hero-w"><div>
-    <span class="stick"><i></i><span data-t="made">Made for</span>&nbsp;<span class="cn">Luna Café</span></span>
-    <h2><span data-t="hi">Hi</span> <span id="wContact">Selin</span>! <span data-t="wh">Let's build your vibe</span></h2>
-  </div><img id="wMascot" src="assets/mascots/cup.png" alt=""></div>
-  <p data-t="wp">Pin colors, fonts, photos and words that feel like your place. There are no wrong answers.</p>
-  <ol class="steps">
-    <li><b style="background:var(--c1)">1</b><span data-t="s1">Pick a starter or begin blank</span></li>
-    <li><b style="background:var(--c2)">2</b><span data-t="s2">Add, drag, resize and rotate anything</span></li>
-    <li><b style="background:var(--c4)">3</b><span data-t="s3">Hit “Send to Gubly” when it feels right</span></li>
-  </ol>
-  <h4 class="f" style="margin:0 0 8px" data-t="starters">Starters</h4>
-  <div class="tpl" id="wTpl"></div>
-  <div class="acts" style="margin-top:16px"><button class="btn alt" id="blank" data-t="blank">Start blank</button></div>
+  <div class="wdots" id="wDots"></div>
+  <div id="wBody"></div>
 </div></div>
 
 <div class="mod" id="mSend"><div class="card">
   <button class="ib x" data-close>✕</button>
-  <span class="stick"><i></i><span data-t="almost">Almost there</span></span>
-  <h2 data-t="sendH">Send your board</h2>
-  <img class="prev" id="sPrev" alt="">
-  <div class="sum" id="sSum"></div>
-  <textarea class="ta" id="sMsg" data-tp="msgPh" placeholder="Anything else we should know?"></textarea>
-  <div class="acts">
-    <button class="btn" id="sGo" data-t="sendGo">Send it ✦</button>
-    <button class="btn alt" id="sDl" data-t="dl">Download image</button>
-    <button class="btn alt" id="sCp" data-t="copy">Copy summary</button>
-  </div>
+  <div class="wdots" id="sDots"></div>
+  <div id="sBody"></div>
 </div></div>
 
 <div class="mod" id="mDone"><div class="card" style="text-align:center">
   <img src="assets/mascots/cheers.png" alt="" style="width:150px;animation:floaty 5s ease-in-out infinite">
   <h2 data-t="doneH">Cheers, it's on its way!</h2>
-  <p data-t="doneP">Thanks! We'll turn this into your first design draft. You can come back and change the board anytime.</p>
+  <p id="doneP">Thanks! We'll turn this into your first design draft. You can come back and change the board anytime.</p>
   <button class="btn" data-close data-t="back">Back to my board</button>
 </div></div>
 
@@ -296,8 +306,11 @@ button{cursor:pointer}
 <script>
 {
 /* ---------- config: set these to receive boards directly ---------- */
+// Boards are saved to Firestore (collection "moodboards") and show up in admin.html.
+// These are only used as a fallback if Firebase can't be reached:
 const OWNER_EMAIL = '';      // e.g. 'hello@gubly.de'
 const OWNER_WHATSAPP = '';   // e.g. '4915112345678' (digits only)
+const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -344,6 +357,30 @@ const T = {
   noteDef:'Wir lieben…',hlDef:'Gemütlich, aber mutig',wordsList:['Gemütlich','Verspielt','Minimal','Mutig','Warm','Frisch','Retro','Edel','Natürlich','Urban','Handgemacht','Bunt','Ruhig','Modern','Rustikal','Freundlich'],
   myBoard:'Moodboard'}
 };
+Object.assign(T.en, {
+  w1h:'pick your two colors', w1p:"Start with the two colors you can't live without: from your logo, cups, walls or favourite dish. We'll build palettes around them.", color:'Color', quick:'Quick picks', w1go:'Show my palettes →',
+  w2s:'Made from your colors', w2h:'Pick a palette', w2p:'Each one is built from your two colors. You can change it later.', w2go:'Use this palette →', back2:'Back',
+  w3s:'Last step', w3h:'Choose a starting style', w3p:'We pre-fill the board in your palette. Move, delete or add anything after.', w3own:'Just my colors, blank board',
+  pn:['Your duo','Soft & airy','Bold contrast','Neighbours','Warm neutrals','After dark'],
+  duoH:'Palettes from your 2 colors', duoP:'Change the two colors, the palettes update.',
+  s1s:'Step 1 of 2', pkH:'What do you need?', pkP:'Pick everything you are interested in. We will send you a tailored offer.',
+  pk:{website:['Website','Design & build of your site'],social:['Social media','Posts, stories & content plan'],brand:['Logo & branding','Logo, colors, fonts, brand guide'],photo:['Photo & video','Shoot of your food, place & team'],menu:['Menu & print','Menus, flyers, signs, cards'],google:['Google & SEO','Google profile, reviews, being found'],order:['Online ordering','Order, reserve or book online']},
+  planH:'How would you like to pay?', plans:{once:['Pay once','One invoice for the whole project'],install:['Installments','Split the total into equal monthly payments'],monthly:['Monthly subscription','A fixed monthly fee instead of one big payment']},
+  mo:'months', next:'Next', pkNeed:'Pick at least one package 🙂', sumPk:'Packages', sumPlan:'Payment', sending:'Sending…',
+  doneP2:"We couldn't send it automatically, so the picture was downloaded and a summary copied. Please send both to Gubly by email or WhatsApp."
+});
+Object.assign(T.de, {
+  w1h:'wähl deine zwei Farben', w1p:'Starte mit den zwei Farben, ohne die es nicht geht: aus Logo, Bechern, Wänden oder Lieblingsgericht. Wir bauen Paletten daraus.', color:'Farbe', quick:'Schnellauswahl', w1go:'Meine Paletten zeigen →',
+  w2s:'Aus deinen Farben', w2h:'Wähle eine Palette', w2p:'Jede ist aus deinen zwei Farben gebaut. Du kannst sie später ändern.', w2go:'Diese Palette nehmen →', back2:'Zurück',
+  w3s:'Letzter Schritt', w3h:'Wähle einen Startstil', w3p:'Wir füllen das Board in deiner Palette vor. Danach alles verschieben, löschen oder ergänzen.', w3own:'Nur meine Farben, leeres Board',
+  pn:['Dein Duo','Sanft & luftig','Starker Kontrast','Nachbarn','Warme Neutrale','Nachtschwärmer'],
+  duoH:'Paletten aus deinen 2 Farben', duoP:'Ändere die zwei Farben, die Paletten passen sich an.',
+  s1s:'Schritt 1 von 2', pkH:'Was brauchst du?', pkP:'Wähle alles, was dich interessiert. Wir schicken dir ein passendes Angebot.',
+  pk:{website:['Website','Design & Umsetzung deiner Seite'],social:['Social Media','Posts, Stories & Content-Plan'],brand:['Logo & Branding','Logo, Farben, Schriften, Brand Guide'],photo:['Foto & Video','Shooting von Essen, Laden & Team'],menu:['Speisekarte & Print','Karten, Flyer, Schilder, Visitenkarten'],google:['Google & SEO','Google-Profil, Bewertungen, gefunden werden'],order:['Online bestellen','Bestellen, reservieren oder buchen']},
+  planH:'Wie möchtest du zahlen?', plans:{once:['Einmalzahlung','Eine Rechnung für das ganze Projekt'],install:['Ratenzahlung','Gesamtbetrag in gleiche Monatsraten aufteilen'],monthly:['Monats-Abo','Fester Monatsbetrag statt einer großen Zahlung']},
+  mo:'Monate', next:'Weiter', pkNeed:'Wähle mindestens ein Paket 🙂', sumPk:'Pakete', sumPlan:'Zahlung', sending:'Wird gesendet…',
+  doneP2:'Automatisch senden hat nicht geklappt, deshalb wurde das Bild heruntergeladen und eine Zusammenfassung kopiert. Bitte schick beides per E-Mail oder WhatsApp an Gubly.'
+});
 let lang = q.get('lang') === 'de' ? 'de' : 'en';
 const t = k => T[lang][k] ?? T.en[k] ?? k;
 
@@ -377,8 +414,30 @@ const EMOJI = ['☕','🥐','🍰','🍷','🍸','🌿','🌸','✨','❤️','�
 const BGS = [['dots','#FFFDF4'],['cork','#D9B98A'],['butter','#F7D978'],['sky','#DCEBF5'],['pine','#2C5E3F']];
 const ink = hex => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return (r*299 + g*587 + b*114)/1000 > 150 ? '#241F15' : '#FFFDF4'; };
 
+/* ---------- colour maths: two colours -> palettes ---------- */
+const h2r = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+const r2h = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+const mix = (a, b, k) => { const A = h2r(a), B = h2r(b); return r2h(A.map((v, i) => v + (B[i] - v)*k)); };
+function toHsl(h){ const [r, g, b] = h2r(h).map(v => v/255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn)/2; let H = 0, Sa = 0;
+  if (mx !== mn){ const d = mx - mn; Sa = l > .5 ? d/(2 - mx - mn) : d/(mx + mn); H = mx === r ? (g - b)/d + (g < b ? 6 : 0) : mx === g ? (b - r)/d + 2 : (r - g)/d + 4; H *= 60; }
+  return [H, Sa*100, l*100]; }
+function fromHsl(H, Sa, L){ H = ((H % 360) + 360) % 360; Sa /= 100; L /= 100; const k = n => (n + H/30) % 12, a = Sa*Math.min(L, 1 - L);
+  const f = n => L - a*Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return r2h([f(0), f(8), f(4)].map(v => v*255)); }
+function genPalettes(a, b){
+  const [ha, sa, la] = toHsl(a), [hb, sb, lb] = toHsl(b), Wh = '#FFFFFF', K = '#1E1A14', N = t('pn');
+  return [
+    [mix(a, Wh, .82), a, mix(a, b, .5), b, mix(b, K, .6)],
+    [mix(a, Wh, .9), mix(a, Wh, .6), mix(b, Wh, .55), mix(b, Wh, .3), mix(mix(a, b, .5), K, .55)],
+    [a, b, fromHsl(ha + 180, Math.min(Math.max(sa, 40), 75), 55), '#FFFDF4', '#241F15'],
+    [fromHsl(ha - 28, sa, la), a, mix(a, b, .5), b, fromHsl(hb + 28, sb, lb)],
+    ['#F6F1E7', fromHsl(ha, Math.min(sa, 35), Math.max(la, 62)), a, b, fromHsl(hb, Math.min(sb, 25), 20)],
+    [mix(a, K, .75), mix(b, K, .45), a, b, mix(b, Wh, .85)],
+  ].map((c, i) => ({n:N[i], c}));
+}
+
 /* ---------- state + history ---------- */
-let S = {items:[], bg:'dots'};
+const DEF = () => ({items:[], bg:'dots', duo:['#EE8B4F','#2C5E3F'], myPal:null, order:{pk:[], plan:'once', months:6, msg:''}});
+let S = DEF();
 let sel = null, hist = [], fut = [], zoom = 1, fitMode = true, tab = 0;
 const snap = () => JSON.stringify(S);
 function commit(){ hist.push(lastSnap); if (hist.length > 60) hist.shift(); fut = []; lastSnap = snap(); persist(); syncHist(); }
@@ -545,7 +604,9 @@ function pane(){
     () => `<h4>${t('vibesH')}</h4><p class="hint">${t('vibesP')}</p><div class="chips">${t('wordsList').map((w,i)=>{const c=CHIPC[i%CHIPC.length];return `<button class="chip" data-word="${esc(w)}" data-c="${c}" style="background:${c};color:${ink(c)}">${esc(w)}</button>`}).join('')}</div>
       <div class="row"><input class="in" id="ownW" maxlength="24" placeholder="${t('ownWord')}"><button class="mini" id="ownWB">＋</button></div>
       <h4>${t('tplH')}</h4><p class="hint">${t('tplP')}</p><div class="tpl">${tplCards()}</div>`,
-    () => `<h4>${t('palH')}</h4>${PALETTES.map((p,i)=>`<button class="pal" data-pal="${i}"><span class="sw">${p.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${p.n}</b></button>`).join('')}
+    () => `<h4>${t('duoH')}</h4><p class="hint">${t('duoP')}</p><div class="row" style="margin:0 0 10px">${[0,1].map(i=>`<input type="color" data-dc="${i}" value="${S.duo[i]}" aria-label="${t('color')} ${i+1}" style="width:56px;height:46px;border:0;background:none;padding:0;flex:none">`).join('')}</div>
+      ${genPalettes(S.duo[0], S.duo[1]).map((p,i)=>`<button class="pal" data-gpal="${i}"><span class="sw">${p.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${esc(p.n)}</b></button>`).join('')}
+      <h4>${t('palH')}</h4>${PALETTES.map((p,i)=>`<button class="pal" data-pal="${i}"><span class="sw">${p.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${p.n}</b></button>`).join('')}
       <h4>${t('swH')}</h4><p class="hint">${t('swP')}</p><div class="row"><input type="color" id="swC" value="#EE8B4F" style="width:56px;height:46px;border:0;background:none;padding:0"><button class="mini" id="swB" style="flex:1;height:46px">${t('addSw')}</button></div>`,
     () => `<h4>${t('fontH')}</h4><p class="hint">${t('fontP')}</p>${FONTS.map((f,i)=>`<button class="fnt" data-font="${i}"><span class="aa" style="font-family:'${f.d}';font-weight:${f.dw}">Aa</span><b style="font-family:'${f.d}';font-weight:${f.dw};font-size:20px">${esc(client.name)}<span style="font-family:'${f.b}'">${f.n}</span></b></button>`).join('')}`,
     () => `<h4>${t('phH')}</h4><label class="drop" id="drop" for="file"><b>📷 ${t('phDrop')}</b><span class="hint">${t('phOr')}</span></label>
@@ -574,6 +635,7 @@ $('#pane').addEventListener('click', e => {
   if (b.dataset.word) addWord(b.dataset.word, b.dataset.c);
   else if (b.id === 'ownWB'){ const v = $('#ownW').value.trim(); if (v){ addWord(v, CHIPC[Math.floor(Math.random()*5)]); $('#ownW').value=''; } }
   else if (b.dataset.pal) add('pal', {...PALETTES[b.dataset.pal]}, 420, 260);
+  else if (b.dataset.gpal) add('pal', {...genPalettes(S.duo[0], S.duo[1])[b.dataset.gpal]}, 420, 260);
   else if (b.id === 'swB'){ const c = $('#swC').value; add('sw', {c}, 160, 160); }
   else if (b.dataset.font) add('font', {...FONTS[b.dataset.font]}, 360, 250);
   else if (b.dataset.m) add('stk', {src:`assets/mascots/${b.dataset.m}.png`}, 170, 190);
@@ -583,6 +645,7 @@ $('#pane').addEventListener('click', e => {
   else if (b.id === 'lnkB'){ addLink($('#lnk').value); $('#lnk').value=''; }
   else if (b.dataset.tpl) loadTpl(b.dataset.tpl);
 });
+$('#pane').addEventListener('change', e => { const i = e.target.dataset.dc; if (i == null) return; S.duo[i] = e.target.value.toUpperCase(); persist(); pane(); });
 $('#pane').addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   ({ownW:'#ownWB', hl:'#hlB', lnk:'#lnkB'})[e.target.id] && $(({ownW:'#ownWB', hl:'#hlB', lnk:'#lnkB'})[e.target.id]).click();
@@ -623,26 +686,70 @@ const TPLS = {
   calm:{n:'Scandi Calm', sub:{en:'minimal, airy, natural',de:'minimal, luftig, natürlich'}, bg:'sky', pal:6, font:3, words:[['Minimal','#FFFDF4'],['Calm','#C4D89B'],['Natural','#A9CFE8']], m:'flower', note:'#FFFDF4'},
   night:{n:'After Dark', sub:{en:'bold, moody, luxe',de:'mutig, stimmungsvoll, edel'}, bg:'pine', pal:4, font:4, words:[['Bold','#F2BE45'],['Luxe','#241F15'],['Urban','#EE8B4F']], m:'cheers', note:'#FFC9A8'},
 };
-function tplCards(){ return Object.entries(TPLS).map(([k,v]) => `<button data-tpl="${k}"><i>${PALETTES[v.pal].c.map(c=>`<s style="background:${c}"></s>`).join('')}</i><b>${v.n}</b><span>${v.sub[lang]}</span></button>`).join(''); }
+function tplCards(p){ return Object.entries(TPLS).map(([k,v]) => `<button data-tpl="${k}"><i>${(p || S.myPal || PALETTES[v.pal]).c.map(c=>`<s style="background:${c}"></s>`).join('')}</i><b>${v.n}</b><span>${v.sub[lang]}</span></button>`).join(''); }
 function loadTpl(k){
-  const v = TPLS[k], de = lang === 'de', L = T[lang].wordsList, E = T.en.wordsList;
+  const v = TPLS[k], p = S.myPal || PALETTES[v.pal], de = lang === 'de', L = T[lang].wordsList, E = T.en.wordsList;
   const tr = w => de ? (L[E.indexOf(w)] || w) : w;
+  const wc = [p.c[1], p.c[3], p.c[0]], sw = S.myPal ? S.duo : [p.c[2], p.c[3]];
   let z = 1; const it = (type, data, x, y, w, h, r) => ({id:uid(), type, data, x, y, w, h, r, z:z++});
-  S = {bg:v.bg, items:[
-    it('pal', {...PALETTES[v.pal]}, 70, 130, 460, 280, -3),
+  S = {...S, bg:v.bg, items:[
+    it('pal', {...p}, 70, 130, 460, 280, -3),
     it('font', {...FONTS[v.font]}, 600, 110, 380, 260, 2),
     it('stk', {src:`assets/mascots/${v.m}.png`}, 1320, 90, 200, 230, 6),
-    it('word', {text:tr(v.words[0][0]), c:v.words[0][1]}, 1040, 150, wordW(tr(v.words[0][0]), 80), 80, -6),
-    it('word', {text:tr(v.words[1][0]), c:v.words[1][1]}, 1060, 290, wordW(tr(v.words[1][0]), 74), 74, 4),
-    it('word', {text:tr(v.words[2][0]), c:v.words[2][1]}, 640, 430, wordW(tr(v.words[2][0]), 70), 70, -2),
+    it('word', {text:tr(v.words[0][0]), c:wc[0]}, 1040, 150, wordW(tr(v.words[0][0]), 80), 80, -6),
+    it('word', {text:tr(v.words[1][0]), c:wc[1]}, 1060, 290, wordW(tr(v.words[1][0]), 74), 74, 4),
+    it('word', {text:tr(v.words[2][0]), c:wc[2]}, 640, 430, wordW(tr(v.words[2][0]), 70), 70, -2),
     it('note', {text:de ? 'Was wir lieben:\n– \n– ' : 'What we love:\n– \n– ', c:v.note}, 130, 500, 260, 240, -4),
     it('note', {text:de ? 'Bitte nicht:\n– ' : 'Please no:\n– ', c:NOTEC[2]}, 440, 560, 240, 210, 5),
-    it('sw', {c:PALETTES[v.pal].c[2]}, 1120, 480, 170, 170, 0),
-    it('sw', {c:PALETTES[v.pal].c[3]}, 1290, 560, 140, 140, 0),
+    it('sw', {c:sw[0]}, 1120, 480, 170, 170, 0),
+    it('sw', {c:sw[1]}, 1290, 560, 140, 140, 0),
     it('text', {text:de ? 'Dein Foto hier ↓' : 'Drop your photos here ↓', f:'Caveat', fw:700, c:v.bg==='pine'?'#FBF2D8':'#241F15'}, 780, 640, 420, 90, -3),
   ]};
   sel = null; commit(); render(); closeAll(); fitZoom();
 }
+function loadOwn(){
+  let z = 1; const it = (type, data, x, y, w, h, r) => ({id:uid(), type, data, x, y, w, h, r, z:z++});
+  S = {...S, bg:'dots', items:[
+    it('pal', {...S.myPal}, 520, 230, 520, 320, -2),
+    it('sw', {c:S.duo[0]}, 330, 560, 190, 190, 0),
+    it('sw', {c:S.duo[1]}, 1060, 560, 170, 170, 0),
+  ]};
+  sel = null; commit(); render(); closeAll(); fitZoom();
+}
+
+/* ---------- welcome wizard: 2 colours -> palette -> starting style ---------- */
+const QP = ['#F2BE45','#EE8B4F','#E63946','#F48FB1','#C2185B','#7A3B2E','#A47551','#D9B99B','#2C5E3F','#A8C686','#2A9D8F','#A9CFE8','#2A6F97','#1D3557','#3A0CA3','#241F15','#F6F1E1','#FFFFFF'];
+let wStep = 1, slot = 0, gen = [], pick = 0;
+function renderWelcome(){
+  const d = S.duo;
+  $('#wDots').innerHTML = [1,2,3].map(i => `<i class="${i <= wStep ? 'on' : ''}"></i>`).join('');
+  let h = '';
+  if (wStep === 1) h = `<div class="hero-w"><div><span class="stick"><i></i>${esc(t('made'))}&nbsp;${esc(client.name)}</span>
+      <h2>${esc(t('hi'))} ${esc(client.contact)}, ${esc(t('w1h'))}</h2></div><img src="assets/mascots/${MASCOT[client.type] || 'cup'}.png" alt=""></div>
+    <p>${esc(t('w1p'))}</p>
+    <div class="duo">${[0,1].map(i => `<div class="slot ${slot === i ? 'on' : ''}" data-slot="${i}"><label class="dot" id="dot${i}" style="background:${d[i]}"><input type="color" data-ci="${i}" value="${d[i]}" aria-label="${esc(t('color'))} ${i+1}"></label><div><b>${esc(t('color'))} ${i+1}</b><span id="hex${i}">${d[i].toUpperCase()}</span></div></div>`).join('')}</div>
+    <h4 class="f" style="margin:0 0 8px">${esc(t('quick'))}</h4>
+    <div class="qp">${QP.map(c => `<button data-qp="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
+    <div class="acts"><button class="btn" data-w="2">${esc(t('w1go'))}</button></div>`;
+  if (wStep === 2){ gen = genPalettes(d[0], d[1]);
+    h = `<span class="stick"><i></i>${esc(t('w2s'))}</span><h2>${esc(t('w2h'))}</h2><p>${esc(t('w2p'))}</p>
+    <div class="gp">${gen.map((p, i) => `<button data-gp="${i}" class="${i === pick ? 'on' : ''}"><i>${p.c.map(c => `<s style="background:${c}"></s>`).join('')}</i><b>${esc(p.n)}</b></button>`).join('')}</div>
+    <div class="acts"><button class="btn" data-w="3">${esc(t('w2go'))}</button><button class="btn alt" data-w="1">← ${esc(t('back2'))}</button></div>`; }
+  if (wStep === 3) h = `<span class="stick"><i></i>${esc(t('w3s'))}</span><h2>${esc(t('w3h'))}</h2><p>${esc(t('w3p'))}</p>
+    <div class="tpl">${tplCards(gen[pick])}</div>
+    <div class="acts" style="margin-top:16px"><button class="btn" data-w="own">${esc(t('w3own'))}</button><button class="btn alt" data-w="2">← ${esc(t('back2'))}</button></div>`;
+  $('#wBody').innerHTML = h;
+}
+$('#wBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-qp],[data-slot],[data-w],[data-gp],[data-tpl]'); if (!b) return;
+  if (b.dataset.qp){ S.duo[slot] = b.dataset.qp; slot = slot ? 0 : 1; renderWelcome(); }
+  else if (b.dataset.slot && !e.target.closest('input')){ slot = +b.dataset.slot; renderWelcome(); }
+  else if (b.dataset.gp){ pick = +b.dataset.gp; renderWelcome(); }
+  else if (b.dataset.tpl){ S.myPal = gen[pick]; loadTpl(b.dataset.tpl); }
+  else if (b.dataset.w === 'own'){ S.myPal = gen[pick]; loadOwn(); }
+  else if (b.dataset.w){ wStep = +b.dataset.w; renderWelcome(); }
+});
+$('#wBody').addEventListener('input', e => { const i = e.target.dataset.ci; if (i == null) return; S.duo[i] = e.target.value.toUpperCase(); $('#dot'+i).style.background = S.duo[i]; $('#hex'+i).textContent = S.duo[i]; slot = +i; });
 
 /* ---------- tidy ---------- */
 $('#tidy').onclick = () => {
@@ -683,9 +790,9 @@ function wrap(c, txt, x, y, maxW, lh){
     c.fillText(line, x, y); y += lh;
   }
 }
-async function exportPNG(){
+async function exportPNG(type = 'image/png', k = 1.5, qual = .85){
   await document.fonts.ready;
-  const k = 1.5, cv = document.createElement('canvas'); cv.width = W*k; cv.height = H*k;
+  const cv = document.createElement('canvas'); cv.width = W*k; cv.height = H*k;
   const c = cv.getContext('2d'); c.scale(k, k);
   const bgc = Object.fromEntries(BGS)[S.bg]; c.fillStyle = bgc; c.fillRect(0, 0, W, H);
   c.fillStyle = S.bg === 'pine' ? 'rgba(255,255,255,.09)' : 'rgba(36,31,21,.09)';
@@ -738,7 +845,7 @@ async function exportPNG(){
     }
     c.restore();
   }
-  try{ return cv.toDataURL('image/png'); }catch(e){ return ''; }
+  try{ return cv.toDataURL(type, qual); }catch(e){ return ''; }
 }
 async function download(){
   const url = await exportPNG(), name = `${client.slug}-moodboard.png`;
@@ -748,48 +855,101 @@ async function download(){
 }
 $('#save').onclick = download;
 
-/* ---------- send ---------- */
-function summary(){
-  const by = ty => S.items.filter(i => i.type === ty);
-  const rows = [
-    ['🎨', t('sumPal'), by('pal').map(i => i.data.n)],
-    ['🟠', t('sumSw'), by('sw').map(i => i.data.c.toUpperCase())],
-    ['🔤', t('sumFont'), by('font').map(i => `${i.data.n} (${i.data.d})`)],
-    ['✨', t('sumWord'), by('word').map(i => i.data.text)],
-    ['📷', t('sumPh'), by('img').map(i => i.data.cap || '•')],
-    ['🔗', t('sumLink'), by('link').map(i => i.data.url)],
-    ['📝', t('sumNote'), by('note').map(i => i.data.text.replace(/\n/g, ' '))],
+/* ---------- send: packages + payment -> review -> Firestore ---------- */
+const PKG = [{id:'website',m:'laptop'},{id:'social',m:'megaphone'},{id:'brand',m:'pencil'},{id:'photo',m:'camera'},{id:'menu',m:'menu'},{id:'google',m:'bell'},{id:'order',m:'handshake'}];
+let sStep = 1, prevUrl = '';
+const planLabel = (L = lang) => { const o = S.order, P = T[L].plans[o.plan][0]; return o.plan === 'install' ? `${P} · ${o.months} ${T[L].mo}` : P; };
+function summary(L = lang){
+  const by = ty => S.items.filter(i => i.type === ty), X = k => T[L][k];
+  return [
+    ['📦', X('sumPk'), S.order.pk.map(id => T[L].pk[id][0]), 1],
+    ['💳', X('sumPlan'), [planLabel(L)], 1],
+    ['🎨', X('sumPal'), by('pal').map(i => `${i.data.n} (${i.data.c.join(' ')})`)],
+    ['🟠', X('sumSw'), by('sw').map(i => i.data.c.toUpperCase())],
+    ['🔤', X('sumFont'), by('font').map(i => `${i.data.n} (${i.data.d})`)],
+    ['✨', X('sumWord'), by('word').map(i => i.data.text)],
+    ['📷', X('sumPh'), by('img').map(i => i.data.cap || '•')],
+    ['🔗', X('sumLink'), by('link').map(i => i.data.url)],
+    ['📝', X('sumNote'), by('note').map(i => i.data.text.replace(/\n/g, ' '))],
   ].filter(r => r[2].length);
-  return rows;
 }
-function summaryText(){
-  const msg = $('#sMsg').value.trim();
-  return `${client.name} — ${t('myBoard')} (${client.contact})\n\n` + summary().map(([e, k, v]) => `${e} ${k}: ${v.join(', ')}`).join('\n') + (msg ? `\n\n💬 ${msg}` : '');
+const summaryText = (L = lang) => `${client.name} (${client.contact})\n\n` + summary(L).map(([e, k, v]) => `${e} ${k}: ${v.join(', ')}`).join('\n') + (S.order.msg ? `\n\n💬 ${S.order.msg}` : '');
+function renderSend(){
+  const o = S.order, P = t('pk'), L = t('plans');
+  $('#sDots').innerHTML = [1,2].map(i => `<i class="${i <= sStep ? 'on' : ''}"></i>`).join('');
+  let h = '';
+  if (sStep === 1) h = `<span class="stick"><i></i>${esc(t('s1s'))}</span><h2>${esc(t('pkH'))}</h2><p>${esc(t('pkP'))}</p>
+    <div class="pk">${PKG.map(p => `<button data-pk="${p.id}" class="${o.pk.includes(p.id) ? 'on' : ''}" aria-pressed="${o.pk.includes(p.id)}"><img src="assets/mascots/${p.m}.png" alt=""><div><b>${esc(P[p.id][0])}</b><span>${esc(P[p.id][1])}</span></div><i class="ck">✓</i></button>`).join('')}</div>
+    <h4 class="f" style="margin:0 0 8px">${esc(t('planH'))}</h4>
+    <div class="plans">${['once','install','monthly'].map(k => `<button data-plan="${k}" class="${o.plan === k ? 'on' : ''}"><i class="rd"></i><div><b>${esc(L[k][0])}</b><span>${esc(L[k][1])}</span></div></button>` +
+      (k === 'install' && o.plan === 'install' ? `<div class="months">${[3,6,12].map(m => `<button data-mo="${m}" class="${o.months === m ? 'on' : ''}">${m} ${esc(t('mo'))}</button>`).join('')}</div>` : '')).join('')}</div>
+    <div class="acts"><button class="btn" data-s="2">${esc(t('next'))} →</button></div>`;
+  if (sStep === 2) h = `<span class="stick"><i></i>${esc(t('almost'))}</span><h2>${esc(t('sendH'))}</h2>
+    <img class="prev" src="${prevUrl}" alt="">
+    <div class="sum">${summary().map(([e, k, v, txt]) => `<div>${e} ${esc(k)}<span class="v">${esc(txt ? v.join(', ') : v.length)}</span></div>`).join('')}</div>
+    <textarea class="ta" id="sMsg" placeholder="${esc(t('msgPh'))}">${esc(o.msg || '')}</textarea>
+    <div class="acts"><button class="btn" id="sGo">${esc(t('sendGo'))}</button><button class="btn alt" data-s="1">← ${esc(t('back2'))}</button><button class="btn alt" id="sDl">${esc(t('dl'))}</button></div>`;
+  $('#sBody').innerHTML = h;
 }
 $('#send').onclick = async () => {
   if (!S.items.length){ toast(t('emptySend')); return; }
-  sel = null; render();
-  $('#sSum').innerHTML = summary().map(([e, k, v]) => `<div>${e} ${esc(k)}<span>${v.length}</span></div>`).join('');
-  $('#sPrev').src = await exportPNG();
-  open_('#mSend');
+  sel = null; render(); sStep = 1; renderSend(); open_('#mSend');
+  prevUrl = await exportPNG('image/jpeg', 1, .85);
 };
-$('#sDl').onclick = download;
-$('#sCp').onclick = async () => { try{ await navigator.clipboard.writeText(summaryText()); toast(t('copied')); }catch(e){ toast('⚠︎'); } };
-$('#sGo').onclick = async () => {
-  const text = summaryText();
-  try{ localStorage.setItem(KEY + '-sent', JSON.stringify({at:new Date().toString(), text})); }catch(e){}
-  let shared = false;
+$('#sBody').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const o = S.order;
+  if (b.dataset.pk){ o.pk = o.pk.includes(b.dataset.pk) ? o.pk.filter(x => x !== b.dataset.pk) : [...o.pk, b.dataset.pk]; persist(); renderSend(); }
+  else if (b.dataset.plan){ o.plan = b.dataset.plan; persist(); renderSend(); }
+  else if (b.dataset.mo){ o.months = +b.dataset.mo; persist(); renderSend(); }
+  else if (b.dataset.s){ if (b.dataset.s === '2' && !o.pk.length){ toast(t('pkNeed')); return; } sStep = +b.dataset.s; renderSend(); $('#mSend .card').scrollTop = 0; }
+  else if (b.id === 'sDl') download();
+  else if (b.id === 'sGo') submit(b);
+});
+$('#sBody').addEventListener('input', e => { if (e.target.id === 'sMsg'){ S.order.msg = e.target.value.slice(0, 3000); persist(); } });
+
+/* Firebase: config comes from the hosting's reserved /__/firebase/init.json, so nothing to paste here */
+let fbP = null;
+function fb(){
+  return fbP || (fbP = (async () => {
+    const cfg = await (await fetch('/__/firebase/init.json')).json();
+    const app = await import(FIREBASE_SDK + 'firebase-app.js'), fs = await import(FIREBASE_SDK + 'firebase-firestore.js');
+    return {db:fs.getFirestore(app.initializeApp(cfg)), fs};
+  })());
+}
+const timeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
+async function submit(btn){
+  btn.disabled = true; btn.textContent = t('sending');
+  let img = await exportPNG('image/jpeg', 1, .8);
+  if (img.length > 900000) img = await exportPNG('image/jpeg', .7, .65);
+  const o = S.order, doc = {
+    slug:client.slug, name:client.name.slice(0, 120), contact:client.contact.slice(0, 120), type:client.type.slice(0, 30), lang,
+    packages:o.pk.map(id => T.en.pk[id][0]), plan:o.plan, months:o.plan === 'install' ? o.months : 0,
+    message:(o.msg || '').slice(0, 3000), picks:summary('en').slice(2).map(([e, k, v]) => `${e} ${k}: ${v.join(', ')}`.slice(0, 1500)),
+    colors:[...S.duo], palette:S.myPal ? S.myPal.c : [], image:'', status:'new',
+  };
+  doc.thumb = await exportPNG('image/jpeg', .25, .75);
+  delete doc.image;
+  let ok = false;
   try{
-    const blob = await (await fetch($('#sPrev').src)).blob();
-    const file = new File([blob], `${client.slug}-moodboard.png`, {type:'image/png'});
-    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:`${client.name} mood board`, text}); shared = true; }
-  }catch(e){}
-  if (!shared){
-    if (OWNER_WHATSAPP) location.href = `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(text)}`;
-    else { try{ await navigator.clipboard.writeText(text); }catch(e){} location.href = `mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(client.name + ' — mood board')}&body=${encodeURIComponent(text)}`; }
+    const {db, fs} = await timeout(fb(), 8000);
+    // main doc (small, listed in the inbox) + full image in a sub-document, written together
+    const ref = fs.doc(fs.collection(db, 'moodboards')), batch = fs.writeBatch(db);
+    batch.set(ref, {...doc, createdAt:fs.serverTimestamp()});
+    batch.set(fs.doc(db, 'moodboards', ref.id, 'files', 'image'), {src:img});
+    await timeout(batch.commit(), 20000); ok = true;
   }
-  closeAll(); open_('#mDone'); confetti();
-};
+  catch(e){ console.warn('Firebase send failed, using fallback', e); }
+  try{ localStorage.setItem(KEY + '-sent', JSON.stringify({at:new Date().toString(), ok})); }catch(e){}
+  if (!ok){
+    const text = summaryText();
+    try{ await navigator.clipboard.writeText(text); }catch(e){}
+    download();
+    if (OWNER_WHATSAPP) window.open(`https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(text)}`, '_blank');
+    else if (OWNER_EMAIL) location.href = `mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(client.name + ' — mood board')}&body=${encodeURIComponent(text)}`;
+  }
+  $('#doneP').textContent = ok ? t('doneP') : t('doneP2');
+  closeAll(); open_('#mDone'); if (ok) confetti();
+}
 
 /* ---------- modals, toast, confetti ---------- */
 const open_ = s => $(s).classList.add('on');
@@ -805,7 +965,6 @@ function confetti(){
     if (++f < 150) requestAnimationFrame(loop); else c.clearRect(0, 0, cv.width, cv.height); })();
 }
 $('#fab').onclick = () => $('#lib').classList.toggle('open');
-$('#blank').onclick = () => { closeAll(); };
 
 /* ---------- language ---------- */
 function setLang(l){
@@ -813,23 +972,20 @@ function setLang(l){
   $('#en').classList.toggle('on', l === 'en'); $('#de').classList.toggle('on', l === 'de');
   document.querySelectorAll('[data-t]').forEach(n => n.textContent = t(n.dataset.t));
   document.querySelectorAll('[data-tp]').forEach(n => n.placeholder = t(n.dataset.tp));
-  $('#wTpl').innerHTML = tplCards();
+  if ($('#mWelcome').classList.contains('on')) renderWelcome();
+  if ($('#mSend').classList.contains('on')) renderSend();
   pane(); render();
 }
 $('#en').onclick = () => setLang('en'); $('#de').onclick = () => setLang('de');
-$('#wTpl').addEventListener('click', e => { const b = e.target.closest('[data-tpl]'); if (b) loadTpl(b.dataset.tpl); });
 
 /* ---------- boot ---------- */
 $('#cName').textContent = client.name;
-document.querySelectorAll('.cn').forEach(n => n.textContent = client.name);
-$('#wContact').textContent = client.contact;
-$('#wMascot').src = `assets/mascots/${MASCOT[client.type] || 'cup'}.png`;
 document.title = `${client.name} · Mood Board Studio`;
 let restored = false;
-try{ const s = localStorage.getItem(KEY); if (s){ S = JSON.parse(s); restored = S.items?.length > 0; } }catch(e){}
+try{ const s = localStorage.getItem(KEY); if (s){ const d = DEF(), v = JSON.parse(s); S = {...d, ...v, order:{...d.order, ...(v.order || {})}}; restored = S.items?.length > 0; } }catch(e){}
 lastSnap = snap();
 setLang(lang); syncHist(); fitZoom();
-if (!restored) open_('#mWelcome'); else toast(t('saved'));
+if (!restored){ renderWelcome(); open_('#mWelcome'); } else toast(t('saved'));
 }
 </script>
 </body>

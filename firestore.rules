@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// Gubly client inbox
+// - Anyone with a studio link can SEND a mood board (create only, size-checked).
+// - Only the owner can read, update status/notes or delete.
+// - The owner is whoever first claims the inbox on /admin (config/owner is
+//   write-once), so no email address has to live in this public repo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function ownerDoc() { return /databases/$(database)/documents/config/owner; }
+    function isOwner() {
+      return signedIn() && exists(ownerDoc()) && get(ownerDoc()).data.uid == request.auth.uid;
+    }
+    function str(v, max) { return v is string && v.size() <= max; }
+
+    match /config/owner {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+
+    match /moodboards/{id} {
+      allow create: if request.resource.data.keys().hasOnly([
+            'slug', 'name', 'contact', 'type', 'lang', 'packages', 'plan', 'months',
+            'message', 'picks', 'colors', 'palette', 'thumb', 'status', 'createdAt'])
+        && str(request.resource.data.slug, 120)
+        && str(request.resource.data.name, 120)
+        && str(request.resource.data.contact, 120)
+        && str(request.resource.data.type, 30)
+        && request.resource.data.lang in ['en', 'de']
+        && request.resource.data.packages is list && request.resource.data.packages.size() <= 12
+        && request.resource.data.plan in ['once', 'install', 'monthly']
+        && request.resource.data.months is int
+        && str(request.resource.data.message, 3000)
+        && request.resource.data.picks is list && request.resource.data.picks.size() <= 12
+        && request.resource.data.colors is list && request.resource.data.colors.size() <= 4
+        && request.resource.data.palette is list && request.resource.data.palette.size() <= 8
+        && str(request.resource.data.thumb, 120000)
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if isOwner();
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notes']);
+
+      match /files/{file} {
+        allow create: if file == 'image'
+          && existsAfter(/databases/$(database)/documents/moodboards/$(id))
+          && request.resource.data.keys().hasOnly(['src'])
+          && str(request.resource.data.src, 1000000);
+        allow read, delete: if isOwner();
+      }
+    }
+  }
+}
