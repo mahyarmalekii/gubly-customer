@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gubly × your project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Baloo+2:wght@600;700&family=Gluten:wght@600&family=Nunito:wght@400;600;700;800&family=DM+Serif+Display&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<div class="topbar"><div>
+  <div class="brand"><img src="assets/gubli-logo.png" alt="Gubly"><span>Gubly <small id="x">× </small></span></div>
+  <div class="lang"><button data-l="en">EN</button><button data-l="de">DE</button></div>
+</div></div>
+<div class="wrap" id="app"></div>
+<div class="bar" id="bar"></div>
+<script src="firebase-config.js"></script>
+<script src="portal-data.js"></script>
+<script src="store.js"></script>
+<script>
+const P = new URLSearchParams(location.search);
+const slugify = s => (s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const ID = P.get('c') || slugify(P.get('name')) || 'guest-' + Math.random().toString(36).slice(2,8);
+const DKEY = 'gubly_draft_' + ID;
+const MASCOT = { cafe:'cup', bakery:'cake', bar:'cheers', restaurant:'chef', retail:'vip' };
+
+const T = {
+ en:{hi:'Hi',hero:'Let\'s build your',vibe:'vibe',heroP:'Three quick steps: tell us about you, pick what you like, choose a plan. Everything saves as you go — you can leave and come back.',
+  s1:'About you',s2:'Moodboard',s3:'Your plan',
+  q_name:'Business name',q_what:'What do you offer?',q_whatH:'e.g. specialty coffee, brunch, fresh bread…',q_who:'Who are your guests / customers?',
+  q_vibe:'Pick up to 3 words for your vibe',q_goals:'What should your website do?',q_site:'Existing website or Instagram',q_siteH:'link or @handle (optional)',
+  q_logo:'Your logo',logoDrop:'Tap to upload your logo (PNG, JPG, SVG)',logoNone:'I don\'t have a logo yet',logoRm:'Remove',
+  q_colors:'Your brand colors',colorsH:'Tap a circle to choose. Add up to 5.',colorsNone:'No brand colors yet — help me choose',addColor:'+ color',
+  q_more:'Anything else we should know?',
+  m_styles:'Style direction',m_stylesS:'Which look do you want? React to each style — your favorites tell us the direction.',m_other:'Another style or a name for it?',m_otherH:'e.g. Memphis, vaporwave, a website you love…',love:'😍 Love',like:'🙂 Like',no:'🙅 Not for me',
+  m_pal:'Color palette',m_palS:'Pick the one that feels most like you.',m_font:'Typography',m_fontS:'How should your name look?',
+  m_mood:'Photo mood',m_moodS:'Tap everything you\'d love to see.',m_comment:'Comment on the moodboard (optional)',
+  yours:'your pick',p_title:'Choose your plan',p_sub:'Pick the one that fits. We\'ll confirm details with you personally.',p_note:'Notes about the plan (optional)',
+  next:'Next →',back:'← Back',send:'Send to Mahyar ✓',sending:'Sending…',need:'Please add your business name.',needPlan:'Please choose a plan.',
+  review:'Quick check',thanks:'Danke!',thanksP:'We got everything and will be in touch very soon.',edit:'Keep editing',saved:'Saved',
+  localWarn:'Test mode: saving only in this browser.'},
+ de:{hi:'Hallo',hero:'Bauen wir deinen',vibe:'Vibe',heroP:'Drei kurze Schritte: erzähl uns von dir, wähle was dir gefällt, such dir einen Plan aus. Alles wird automatisch gespeichert — du kannst jederzeit zurückkommen.',
+  s1:'Über dich',s2:'Moodboard',s3:'Dein Plan',
+  q_name:'Name deines Betriebs',q_what:'Was bietest du an?',q_whatH:'z. B. Specialty Coffee, Brunch, frisches Brot…',q_who:'Wer sind deine Gäste / Kunden?',
+  q_vibe:'Bis zu 3 Wörter für deinen Vibe',q_goals:'Was soll deine Website können?',q_site:'Bestehende Website oder Instagram',q_siteH:'Link oder @handle (optional)',
+  q_logo:'Dein Logo',logoDrop:'Tippen zum Hochladen (PNG, JPG, SVG)',logoNone:'Ich habe noch kein Logo',logoRm:'Entfernen',
+  q_colors:'Deine Markenfarben',colorsH:'Kreis antippen zum Wählen. Bis zu 5.',colorsNone:'Noch keine Markenfarben — hilf mir beim Wählen',addColor:'+ Farbe',
+  q_more:'Gibt es noch etwas, das wir wissen sollten?',
+  m_styles:'Stilrichtung',m_stylesS:'Welcher Look gefällt dir? Reagiere auf jeden Stil — deine Favoriten zeigen uns die Richtung.',m_other:'Ein anderer Stil oder ein Name dafür?',m_otherH:'z. B. Memphis, Vaporwave, eine Website, die du liebst…',love:'😍 Love',like:'🙂 Gefällt',no:'🙅 Nicht mein Ding',
+  m_pal:'Farbpalette',m_palS:'Wähle die, die am meisten nach dir aussieht.',m_font:'Schrift',m_fontS:'Wie soll dein Name aussehen?',
+  m_mood:'Foto-Stimmung',m_moodS:'Tippe alles an, was du gerne sehen würdest.',m_comment:'Kommentar zum Moodboard (optional)',
+  yours:'deine Wahl',p_title:'Wähle deinen Plan',p_sub:'Such den passenden aus. Details klären wir persönlich.',p_note:'Anmerkungen zum Plan (optional)',
+  next:'Weiter →',back:'← Zurück',send:'An Mahyar senden ✓',sending:'Sende…',need:'Bitte gib den Namen deines Betriebs ein.',needPlan:'Bitte wähle einen Plan.',
+  review:'Kurzer Check',thanks:'Danke!',thanksP:'Wir haben alles erhalten und melden uns ganz bald.',edit:'Weiter bearbeiten',saved:'Gespeichert',
+  localWarn:'Testmodus: Speicherung nur in diesem Browser.'}
+};
+
+let S = Object.assign({
+  step:0, lang: P.get('lang')==='de'?'de':'en',
+  name:P.get('name')||'', contact:P.get('contact')||'', type:P.get('type')||'cafe',
+  what:'', who:'', vibe:[], goals:[], site:'', logo:null, noLogo:false, colors:[], noColors:false, more:'',
+  react:{}, styleOther:'', palette:null, font:null, moods:[], moodComment:'', plan:null, planNote:'', status:'draft'
+}, (()=>{ try{ return JSON.parse(localStorage.getItem(DKEY))||{}; }catch(e){ return {}; } })());
+const t = k => T[S.lang][k] || k;
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let saveTimer, toastTimer;
+function persist(){
+  localStorage.setItem(DKEY, JSON.stringify(S));
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=> GublyStore.save(ID, payload(S.status)).then(()=>toast(t('saved'))).catch(console.warn), 700);
+}
+function payload(status){
+  return { name:S.name, contact:S.contact, type:S.type, lang:S.lang, status,
+    answers:{what:S.what, who:S.who, vibe:S.vibe, goals:S.goals, site:S.site, more:S.more},
+    logo:S.logo, noLogo:S.noLogo, colors:S.colors, noColors:S.noColors,
+    moodboard:{react:S.react, styleOther:S.styleOther, palette:S.palette, font:S.font, moods:S.moods, comment:S.moodComment},
+    plan:S.plan, planNote:S.planNote, step:S.step, ...(status==='submitted'?{submittedAt:Date.now()}:{}) };
+}
+function toast(m){ document.querySelectorAll('.toast').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='toast'; d.textContent=m; document.body.appendChild(d); clearTimeout(toastTimer); toastTimer=setTimeout(()=>d.remove(),1400); }
+const set = (o, render=false) => { Object.assign(S,o); persist(); if(render) draw(); };
+const toggle = (arr, v, max) => { const a = arr.includes(v) ? arr.filter(x=>x!==v) : arr.concat(v); return max && a.length>max ? a.slice(1) : a; };
+
+// ---------- logo upload ----------
+function readLogo(file){
+  if(!file) return;
+  const done = u => { set({logo:u, noLogo:false}, true); };
+  if(file.type==='image/svg+xml'){ if(file.size>200000) return alert('SVG too large (max 200 KB).'); const r=new FileReader(); r.onload=()=>done(r.result); r.readAsDataURL(file); return; }
+  const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{ const k=Math.min(1,700/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); let u=c.toDataURL('image/png'); if(u.length>300000) u=c.toDataURL('image/webp',.85); done(u); };
+  img.onerror=()=>alert('Could not read that image.'); img.src=url;
+}
+
+// ---------- views ----------
+function stepsBar(){ return `<div class="steps">${[t('s1'),t('s2'),t('s3')].map((x,i)=>`<span class="${i===S.step?'on':i<S.step?'done':''}">${i<S.step?'✓ ':(i+1)+'. '}${x}</span>`).join('')}</div>`; }
+function hero(){
+  const m = MASCOT[S.type]||'cup';
+  return `<div class="hero"><span class="sticker">${t('hi')} ${esc(S.contact||S.name||'')} 👋</span><h1>${t('hero')} <em>${t('vibe')}</em><b>!</b></h1><p>${t('heroP')}</p><img class="m" src="assets/mascots/${m}.png" alt=""></div>`;
+}
+function viewAbout(){
+  const g = GP.goals.map(([id,en])=>`<button class="chip ${S.goals.includes(id)?'on':''}" data-goal="${id}">${S.lang==='de'?GP.goalsDe[id]:en}</button>`).join('');
+  const v = GP.vibes.map(x=>`<button class="chip ${S.vibe.includes(x)?'on':''}" data-vibe="${x}">${x}</button>`).join('');
+  const cols = S.colors.map((c,i)=>`<div class="cpick" style="background:${c}"><input type="color" value="${c}" data-ci="${i}"><button data-cx="${i}" title="remove">✕</button></div>`).join('');
+  return `${hero()}<div class="sec">${stepsBar()}<div class="card">
+   <label class="q"><span>${t('q_name')} *</span><input class="in" id="f-name" value="${esc(S.name)}"></label>
+   <label class="q"><span>${t('q_what')}</span><textarea class="in" id="f-what" placeholder="${t('q_whatH')}">${esc(S.what)}</textarea></label>
+   <label class="q"><span>${t('q_who')}</span><textarea class="in" id="f-who">${esc(S.who)}</textarea></label>
+   <div class="q"><span>${t('q_vibe')}</span><div class="chips">${v}</div></div>
+   <div class="q"><span>${t('q_goals')}</span><div class="chips">${g}</div></div>
+   <label class="q"><span>${t('q_site')}</span><input class="in" id="f-site" value="${esc(S.site)}" placeholder="${t('q_siteH')}"></label>
+   <div class="q"><span>${t('q_logo')}</span>
+     <label class="drop ${S.logo?'has':''}"><input type="file" id="f-logo" accept="image/*" hidden>${S.logo?`<img src="${S.logo}" alt="logo">`:`<span>📎 ${t('logoDrop')}</span>`}</label>
+     <div style="display:flex;gap:8px;flex-wrap:wrap">${S.logo?`<button class="chip" id="logo-rm">${t('logoRm')}</button>`:''}<button class="chip ${S.noLogo?'on':''}" id="logo-none">${t('logoNone')}</button></div></div>
+   <div class="q"><span>${t('q_colors')}</span><small>${t('colorsH')}</small>
+     <div class="colors">${cols}${S.colors.length<5?`<button class="chip" id="c-add">${t('addColor')}</button>`:''}</div>
+     <div><button class="chip ${S.noColors?'on':''}" id="c-none">${t('colorsNone')}</button></div></div>
+   <label class="q" style="margin:0"><span>${t('q_more')}</span><textarea class="in" id="f-more">${esc(S.more)}</textarea></label>
+   <div class="err" id="err"></div>
+  </div></div>`;
+}
+const mock = s => `<div class="mock">${s.thumb}</div>`;
+function viewMood(){
+  const nm = esc(S.name||'Your Name');
+  const styles = GP.styles.map(s=>`<div class="pick" style="cursor:default"><div>${mock(s)}</div><h3>${s.name}</h3><p>${s.desc}</p>
+    <div class="react">${[['love','love'],['like','like'],['no','no']].map(([k,l])=>`<button class="${S.react[s.id]===k?'on':''}" data-r="${s.id}:${k}">${t(l)}</button>`).join('')}</div></div>`).join('');
+  const pal = GP.palettes.map(p=>`<button class="pick ${S.palette===p.id?'on':''}" data-ok="${t('yours')}" data-pal="${p.id}"><div class="sw">${p.c.map(c=>`<i style="background:${c}"></i>`).join('')}</div><h3>${p.name}</h3><p>${p.mood}</p></button>`).join('');
+  const fonts = GP.fonts.map(f=>`<button class="pick ${S.font===f.id?'on':''}" data-ok="${t('yours')}" data-font="${f.id}"><p>${f.name} · ${f.feel}</p><div class="spec" style="font-family:${f.css},sans-serif">${nm}</div><p>Fresh coffee, warm people.</p></button>`).join('');
+  const moods = GP.moods.map(([id,l])=>`<button class="pick ${S.moods.includes(id)?'on':''}" data-ok="♥" data-mood="${id}" style="min-height:90px"><h3 style="margin:0">${l}</h3></button>`).join('');
+  return `${stepsBar()}
+   <h2>${t('m_styles')}</h2><p class="sub">${t('m_stylesS')}</p><div class="grid">${styles}</div>
+   <label class="q" style="margin-top:18px"><span>${t('m_other')}</span><input class="in" id="f-so" value="${esc(S.styleOther)}" placeholder="${t('m_otherH')}"></label>
+   <div class="sec"><h2>${t('m_pal')}</h2><p class="sub">${t('m_palS')}</p><div class="grid">${pal}</div></div>
+   <div class="sec"><h2>${t('m_font')}</h2><p class="sub">${t('m_fontS')}</p><div class="grid">${fonts}</div></div>
+   <div class="sec"><h2>${t('m_mood')}</h2><p class="sub">${t('m_moodS')}</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">${moods}</div></div>
+   <div class="sec"><label class="q"><span>${t('m_comment')}</span><textarea class="in" id="f-mc">${esc(S.moodComment)}</textarea></label></div>`;
+}
+function viewPlan(){
+  const plans = GP.plans.map(p=>`<button class="pick ${S.plan===p.id?'on':''}" data-ok="${t('yours')}" data-plan="${p.id}"><span class="sticker" style="background:var(--c1);color:var(--ink)">${p.tag}</span><h3 style="font-size:28px">${p.name}</h3><ul>${p.items.map(i=>`<li>${i}</li>`).join('')}</ul></button>`).join('');
+  const pal = GP.byId(GP.palettes,S.palette);
+  const recap = `<div class="card" style="margin-top:28px"><div class="lbl" style="margin-bottom:10px">${t('review')}</div><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+    ${S.logo?`<img src="${S.logo}" style="height:54px;max-width:140px;object-fit:contain" alt="">`:''}
+    <div class="sw" style="margin-right:10px">${(S.colors.length?S.colors:(pal.c||[])).map(c=>`<i style="background:${c}"></i>`).join('')}</div>
+    <div><b>${esc(S.name)}</b><br><small>${esc(GP.byId(GP.styles,Object.keys(S.react).find(k=>S.react[k]==='love')).name||'')} ${pal.name?'· '+pal.name:''} ${S.font?'· '+GP.byId(GP.fonts,S.font).name:''}</small></div></div></div>`;
+  return `${stepsBar()}<h2>${t('p_title')}</h2><p class="sub">${t('p_sub')}</p><div class="grid">${plans}</div>
+   <div class="sec"><label class="q"><span>${t('p_note')}</span><textarea class="in" id="f-pn">${esc(S.planNote)}</textarea></label></div>${recap}<div class="err" id="err"></div>`;
+}
+function bar(){
+  const dots = [0,1,2].map(i=>`<i class="${i<=S.step?'on':''}"></i>`).join('');
+  const last = S.step===2;
+  document.getElementById('bar').innerHTML = `<div><div class="dots">${dots}<span style="margin-left:8px">${S.step+1} / 3${GublyStore.mode==='local'?` <small style="opacity:.6;font-weight:500"> · ${t('localWarn')}</small>`:''}</span></div>
+   ${S.step>0?`<button class="btn alt" id="back">${t('back')}</button>`:''}<button class="btn" id="next">${last?t('send'):t('next')}</button></div>`;
+  document.getElementById('back')?.addEventListener('click',()=>go(S.step-1));
+  document.getElementById('next').addEventListener('click',next);
+}
+function go(n){ set({step:n},true); scrollTo({top:0,behavior:'smooth'}); }
+async function next(){
+  const err = document.getElementById('err');
+  if(S.step===0){ if(!S.name.trim()){ err.textContent=t('need'); document.getElementById('f-name').focus(); return; } return go(1); }
+  if(S.step===1) return go(2);
+  if(!S.plan){ err.textContent=t('needPlan'); return; }
+  const b = document.getElementById('next'); b.disabled = true; b.textContent = t('sending');
+  try{
+    S.status='submitted'; localStorage.setItem(DKEY, JSON.stringify(S));
+    await GublyStore.save(ID, payload('submitted'));
+    document.body.insertAdjacentHTML('beforeend', `<div class="overlay"><div class="modal"><img src="assets/mascots/cheers.png" alt=""><h1 style="font-size:44px;margin:0 0 8px">${t('thanks')}</h1><p>${t('thanksP')}</p><button class="btn alt" id="keep">${t('edit')}</button></div></div>`);
+    document.getElementById('keep').onclick=()=>{ document.querySelector('.overlay').remove(); b.disabled=false; b.textContent=t('send'); };
+  }catch(e){ console.error(e); S.status='draft'; err.textContent='Could not send — please try again. ('+(e.code||e.message)+')'; b.disabled=false; b.textContent=t('send'); }
+}
+
+function draw(){
+  document.documentElement.lang=S.lang;
+  document.getElementById('x').textContent = S.name ? '× '+S.name : '';
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===S.lang));
+  const app = document.getElementById('app');
+  app.innerHTML = [viewAbout,viewMood,viewPlan][S.step]();
+  bar(); wire();
+}
+function wire(){
+  const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+  const bind = (sel,key)=>{ const e=$(sel); if(e) e.addEventListener('input',()=>{ set({[key]:e.value}); if(key==='name') document.getElementById('x').textContent='× '+e.value; }); };
+  bind('#f-name','name'); bind('#f-what','what'); bind('#f-who','who'); bind('#f-site','site'); bind('#f-more','more'); bind('#f-mc','moodComment'); bind('#f-so','styleOther'); bind('#f-pn','planNote');
+  $$('[data-goal]').forEach(b=>b.onclick=()=>set({goals:toggle(S.goals,b.dataset.goal)},true));
+  $$('[data-vibe]').forEach(b=>b.onclick=()=>set({vibe:toggle(S.vibe,b.dataset.vibe,3)},true));
+  $('#f-logo')?.addEventListener('change',e=>readLogo(e.target.files[0]));
+  $('#logo-rm')?.addEventListener('click',()=>set({logo:null},true));
+  $('#logo-none')?.addEventListener('click',()=>set({noLogo:!S.noLogo,logo:S.noLogo?S.logo:null},true));
+  $('#c-add')?.addEventListener('click',()=>set({colors:S.colors.concat('#F2BE45'),noColors:false},true));
+  $('#c-none')?.addEventListener('click',()=>set({noColors:!S.noColors,colors:S.noColors?S.colors:[]},true));
+  $$('[data-ci]').forEach(i=>{ i.oninput=()=>{ const c=S.colors.slice(); c[+i.dataset.ci]=i.value; i.parentElement.style.background=i.value; set({colors:c}); }; });
+  $$('[data-cx]').forEach(b=>b.onclick=()=>set({colors:S.colors.filter((_,i)=>i!==+b.dataset.cx)},true));
+  $$('[data-r]').forEach(b=>b.onclick=()=>{ const [id,k]=b.dataset.r.split(':'); const r=Object.assign({},S.react); r[id]===k?delete r[id]:r[id]=k; set({react:r},true); });
+  $$('[data-pal]').forEach(b=>b.onclick=()=>set({palette:b.dataset.pal},true));
+  $$('[data-font]').forEach(b=>b.onclick=()=>set({font:b.dataset.font},true));
+  $$('[data-mood]').forEach(b=>b.onclick=()=>set({moods:toggle(S.moods,b.dataset.mood)},true));
+  $$('[data-plan]').forEach(b=>b.onclick=()=>set({plan:b.dataset.plan},true));
+}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>set({lang:b.dataset.l},true));
+draw();
+</script>
+</body>
+</html>
