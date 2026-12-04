@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Client Inbox · Gubly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: the owner's back office; calm, quick to scan, same Sugar Pop warmth.
+IDEA: an order rail in a café kitchen: each client board is a ticket you work through.
+PICTURE: the board thumbnails themselves; the detail view shows the full board large.
+COLOUR and TYPE: Sugar Pop (butter, pine, tangerine on paper); Fredoka + Nunito.
+LAYOUT: pill topbar, status filter rail, ticket grid, detail sheet on the right (full screen on phones).
+*/
+:root{--c1:#F2BE45;--c2:#A9CFE8;--c3:#EE8B4F;--c4:#C4D89B;--pine:#2C5E3F;--paper:#F5F0E2;--card:#FFFDF4;--ink:#241F15;--mute:rgba(36,31,21,.62);--line:rgba(36,31,21,.10);--sh:0 6px 22px rgba(36,31,21,.08)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Nunito",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+a{color:inherit}
+.top{position:sticky;top:12px;z-index:20;margin:12px;display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 8px 6px 10px;box-shadow:var(--sh)}
+.brand{text-decoration:none;display:flex;align-items:center;gap:8px;font:600 17px "Fredoka";white-space:nowrap}
+.brand img{width:36px;height:36px;object-fit:contain}
+.brand img.wm{width:auto;height:26px;margin:0 4px}
+.badge{background:var(--c3);color:#fff;border-radius:999px;font:600 12px "Fredoka";padding:2px 9px}
+.sp{flex:1}
+.srch{width:min(260px,30vw);border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:9px 14px;font-size:15px}
+.btn{border:0;border-radius:999px;padding:10px 18px;font:600 15px "Fredoka";background:var(--pine);color:var(--card);box-shadow:0 4px 0 rgba(36,31,21,.25);white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{transform:translateY(-1px)}
+.btn.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.btn.warn{background:#C2410C}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+main{max-width:1240px;margin:0 auto;padding:12px 16px 60px}
+.demo{background:var(--c1);border-radius:20px;padding:12px 18px;margin-bottom:16px;font-weight:700}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:10px 0 16px}
+.head h1{font:600 clamp(32px,5vw,52px)/1.02 "Fredoka";margin:0;text-transform:uppercase}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.stat{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:8px 14px;font:500 13px "Fredoka";color:var(--mute)}
+.stat b{display:block;font:600 24px "Fredoka";color:var(--ink);line-height:1.1}
+.rail{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px}
+.rail button{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 15px;font:500 14px "Fredoka"}
+.rail button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.tk{background:var(--card);border:1.5px solid var(--line);border-radius:24px;overflow:hidden;text-align:left;padding:0;box-shadow:var(--sh);display:flex;flex-direction:column;transition:transform .15s}
+.tk:hover{transform:translateY(-3px)}
+.tk .th{aspect-ratio:16/10;background:var(--paper) center/cover no-repeat;position:relative}
+.tk .th .st{position:absolute;left:10px;top:10px}
+.tk .bd{padding:12px 14px 14px;display:grid;gap:6px}
+.tk h3{margin:0;font:600 20px/1.15 "Fredoka"}
+.tk .mt{font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:var(--paper);border-radius:999px;padding:3px 10px;font:600 12px "Fredoka"}
+.chip.plan{background:#EBF0D6;color:var(--pine)}
+.st{border-radius:999px;padding:3px 10px;font:600 12px "Fredoka";color:var(--ink)}
+.st-new{background:var(--c3);color:#fff}.st-seen{background:var(--c2)}.st-contacted{background:var(--c1)}.st-offer{background:#F7C6D9}.st-won{background:var(--pine);color:#fff}.st-lost{background:#D6D0C2}.st-draft{background:var(--card);border:1.5px dashed var(--mute);color:var(--mute)}
+.live{display:inline-flex;align-items:center;gap:6px;font:600 13px 'Fredoka';color:var(--pine)}.live::before{content:'';width:8px;height:8px;border-radius:50%;background:#3BB36B;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.dotrow{display:flex;gap:3px}.dotrow i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(36,31,21,.12)}
+.empty{text-align:center;padding:60px 20px;color:var(--mute)}
+.empty img{width:150px;display:block;margin:0 auto 12px}
+.empty h2{font:600 28px "Fredoka";color:var(--ink);margin:0 0 6px}
+/* gate */
+.gate{min-height:calc(100vh - 100px);display:grid;place-items:center;padding:20px}
+.gcard{background:var(--card);border-radius:34px;padding:34px;max-width:460px;width:100%;text-align:center;box-shadow:var(--sh);border:1.5px solid var(--line)}
+.gcard img{width:130px}
+.gcard h2{font:600 34px/1.05 "Fredoka";margin:10px 0;text-transform:uppercase}
+.gcard p{color:var(--mute);margin:0 0 18px}
+.err{color:#B42318;font-weight:700;margin-top:12px}
+/* detail sheet */
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(36,31,21,.42);display:none;justify-content:flex-end}
+.sheet.on{display:flex}
+.panel{background:var(--card);width:min(720px,100%);height:100%;overflow-y:auto;padding:24px;animation:slide .25s ease-out}
+@keyframes slide{from{transform:translateX(40px);opacity:0}}
+.panel .x{float:right}
+.panel h2{font:600 clamp(28px,4vw,40px)/1.05 "Fredoka";margin:0 0 4px;text-transform:uppercase}
+.big{width:100%;border-radius:18px;border:1.5px solid var(--line);display:block;margin:16px 0 10px;min-height:120px;background:var(--paper)}
+.sec{margin:18px 0}
+.sec h4{font:600 13px "Fredoka";color:var(--mute);margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw div{display:flex;align-items:center;gap:6px;background:var(--paper);border-radius:999px;padding:4px 10px 4px 4px;font:500 12px "Space Mono"}
+.sw i{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(36,31,21,.12)}
+.picks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.picks li{background:var(--paper);border-radius:14px;padding:8px 12px;font-size:15px;overflow-wrap:anywhere}
+.msg{background:#FFF4D9;border-radius:16px;padding:12px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font:500 14px "Fredoka"}
+.seg button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius:16px;padding:12px;font-size:16px;background:var(--paper);resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(90px);background:var(--ink);color:var(--card);padding:11px 20px;border-radius:999px;font:500 15px "Fredoka";z-index:60;transition:transform .3s;pointer-events:none}
+.toast.on{transform:translateX(-50%)}
+.tabsw{display:flex;background:var(--paper);border-radius:999px;padding:3px}
+.tabsw button{border:0;background:transparent;border-radius:999px;padding:7px 14px;font:600 14px "Fredoka"}
+.tabsw button.on{background:var(--ink);color:var(--card)}
+.cl{background:var(--card);border:1.5px solid var(--line);border-radius:24px;padding:16px;box-shadow:var(--sh);display:grid;gap:8px;align-content:start}
+.cl .hd{display:flex;gap:12px;align-items:center}
+.cl .hd img{width:52px;height:52px;object-fit:contain;flex:none}
+.cl h3{margin:0;font:600 21px/1.1 "Fredoka"}
+.lnk{background:var(--paper);border-radius:14px;padding:8px 12px;font:500 13px "Space Mono";overflow-wrap:anywhere;color:var(--pine)}
+.cl .acts .btn{padding:8px 14px;font-size:14px}
+.f-row{display:grid;gap:6px;margin-bottom:14px}
+.f-row>label,.f-lbl{font:600 13px "Fredoka";color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.f-in{border:1.5px solid var(--line);background:var(--paper);border-radius:14px;padding:11px 14px;font-size:16px;width:100%}
+.f-in:focus{outline:2px solid var(--pine);border-color:transparent;background:var(--card)}
+.f-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cks label{display:flex;gap:8px;align-items:center;background:var(--paper);border-radius:12px;padding:9px 12px;font-weight:700;cursor:pointer}
+.cks input,.tick input{width:20px;height:20px;accent-color:var(--pine)}
+.tick{display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:8px;cursor:pointer}
+.cols{display:flex;gap:10px;align-items:center}
+.cols input[type=color]{width:54px;height:44px;border:0;background:none;padding:0}
+.done-box{background:#EBF0D6;border-radius:18px;padding:14px;margin:14px 0}
+@media (max-width:700px){#newC{display:none}.f-2,.cks{grid-template-columns:minmax(0,1fr)}.srch{display:none}.brand span{display:none}.panel{padding:18px}.stats{margin-left:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><img src="assets/gubli-wordmark.png" alt="gubli" class="wm"><span>Client Inbox</span></a>
+  <span class="badge" id="newCount" hidden></span>
+  <div class="sp"></div>
+  <input class="srch" id="q" type="search" placeholder="Search clients…" aria-label="Search clients" hidden>
+  <div class="tabsw" id="tabsw" hidden><button data-v="boards" class="on">Boards</button><button data-v="clients">Clients</button></div>
+  <button class="btn" id="newC" hidden>+ New client</button>
+</header>
+
+<div id="gate" class="gate"><div class="gcard"><p>Loading…</p></div></div>
+
+<main id="app" hidden>
+  <div class="demo" id="demo" hidden>Preview with sample boards. On the live site this page shows the real boards your clients send.</div>
+  <div class="head">
+    <h1>Client boards</h1>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="rail" id="rail"></div>
+  <div class="grid" id="grid"></div>
+</main>
+<main id="appC" hidden>
+  <div class="head"><h1>Clients</h1><div class="stats"><button class="btn" id="newC2">+ New client</button></div></div>
+  <p style="color:var(--mute);margin:-6px 0 16px">Each client gets a personal studio link. Set their name, language, a note from you, starting colours and which packages they can choose.</p>
+  <div class="grid" id="cgrid"></div>
+</main>
+
+<div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+async function api(path, opts = {}){
+  const r = await fetch(path, {...opts, headers:opts.body ? {'Content-Type':'application/json'} : {}, cache:'no-store'});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+const safeUrl = s => /^https:\/\/[a-z0-9.-]+\.blob\.vercel-storage\.com\/[^\s"'<>]+$/i.test(s || '') ? s : '';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeImg = s => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
+const safeHex = c => /^#[0-9A-Fa-f]{6}$/.test(c || '') ? c : '#cccccc';
+const STATUS = [['new','New'],['seen','Seen'],['contacted','Contacted'],['offer','Offer sent'],['won','Won'],['lost','Lost']];
+const SL = {...Object.fromEntries(STATUS), draft:'Still working'};
+const lastAt = r => r.updatedAt || r.createdAt;
+const isLive = r => r.status === 'draft' && Date.now() - (lastAt(r)?.toDate ? lastAt(r).toDate() : lastAt(r) || 0) < 120000;
+const PLAN = {once:'Pay once', install:'Installments', monthly:'Monthly subscription'};
+const MASCOT = {cafe:'cup', bakery:'cake', bar:'cheers', restaurant:'chef', retail:'vip'};
+const PK = {website:'Website', social:'Social media', brand:'Logo & branding', menu:'Menu & print', google:'Google & SEO', order:'Online ordering'};
+const TYPES = {cafe:'Café', restaurant:'Restaurant', bar:'Bar', bakery:'Bakery', retail:'Shop'};
+const ADR = {du:'Casual (du)', sie:'Formal (Sie)', mix:'Not sure'};
+const slugify = n => (n || 'client').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'client';
+const linkFor = id => `${location.origin}/c/${id}`;
+let clients = [], view = 'boards', editId = null;
+const planText = d => d.plan === 'install' ? `${PLAN.install} · ${d.months} months` : (PLAN[d.plan] || d.plan);
+let rows = [], filter = 'all', query = '', openId = null, demo = false, delArm = null;
+let tt; const toast = m => { const el = $('#toast'); el.textContent = m; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2200); };
+const when = ts => { const d = ts?.toDate ? ts.toDate() : ts instanceof Date ? ts : null; if (!d) return 'just now';
+  const m = Math.round((Date.now() - d) / 60000); if (m < 60) return `${Math.max(1, m)} min ago`; if (m < 1440) return `${Math.round(m/60)} h ago`;
+  return d.toLocaleDateString(undefined, {day:'numeric', month:'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'}); };
+
+function gate(html){ $('#gate').hidden = false; $('#app').hidden = true; $('#appC').hidden = true; $('#tabsw').hidden = true; $('#newC').hidden = true; $('#gate').innerHTML = `<div class="gcard">${html}</div>`; }
+
+/* ---------- rendering ---------- */
+function render(){
+  const q = query.toLowerCase();
+  const list = rows.filter(r => (filter === 'all' || (filter === 'open' ? ['seen','contacted','offer'].includes(r.status) : r.status === filter))
+    && (!q || `${r.name} ${r.contact} ${(r.packages||[]).join(' ')}`.toLowerCase().includes(q)));
+  const cnt = k => rows.filter(r => r.status === k).length;
+  const nNew = cnt('new');
+  $('#newCount').hidden = !nNew; $('#newCount').textContent = `${nNew} new`;
+  $('#stats').innerHTML = [['Boards', rows.length], ['New', nNew], ['Working', cnt('draft')], ['Won', cnt('won')]].map(([k, v]) => `<div class="stat"><b>${v}</b>${k}</div>`).join('');
+  $('#rail').innerHTML = [['all','All'],['new','New'],['draft','Still working'],['open','In progress'],['won','Won'],['lost','Lost']].map(([k, n]) => `<button data-f="${k}" class="${filter === k ? 'on' : ''}">${n}</button>`).join('');
+  $('#grid').innerHTML = list.length ? list.map(r => `<button class="tk" data-id="${esc(r.id)}">
+      <div class="th" style="background-image:url('${safeImg(r.thumb) || `assets/mascots/${MASCOT[r.type] || 'cup'}.png`}');${safeImg(r.thumb) ? '' : 'background-size:contain'}"><span class="st st-${esc(r.status)}">${esc(SL[r.status] || r.status)}</span></div>
+      <div class="bd"><h3>${esc(r.name)}</h3><div class="mt">${esc(r.contact)} · ${esc(r.type)} · ${r.status === 'draft' ? (isLive(r) ? '<span class="live">working now</span>' : 'saved ' + esc(when(lastAt(r)))) : esc(when(r.sentAt || r.createdAt))}</div>
+      <div class="chips">${(r.packages||[]).map(p => `<span class="chip">${esc(p)}</span>`).join('')}<span class="chip plan">${esc(planText(r))}</span></div>
+      <div class="dotrow">${(r.palette?.length ? r.palette : r.colors || []).map(c => `<i style="background:${safeHex(c)}"></i>`).join('')}</div></div>
+    </button>`).join('')
+    : `<div class="empty" style="grid-column:1/-1"><img src="assets/mascots/bell.png" alt=""><h2>${rows.length ? 'Nothing here' : 'No boards yet'}</h2><p>${rows.length ? 'Try another filter.' : 'Send a client their studio link from the Link Maker. Their board shows up here while they build it, and turns New when they press Send.'}</p></div>`;
+  if (openId) detail(openId, false);
+  if (view === 'clients') renderClients();
+}
+
+async function detail(id, fresh = true){
+  const r = rows.find(x => x.id === id); if (!r){ close(); return; }
+  const keepNotes = !fresh && openId === id && $('#notes') ? {v:$('#notes').value, f:document.activeElement === $('#notes'), a:$('#notes').selectionStart, b:$('#notes').selectionEnd} : null;
+  const keepScroll = !fresh && openId === id ? $('#panel').scrollTop : 0;
+  openId = id; openSig = JSON.stringify([r.updatedAt, r.sentAt, r.status, r.image]);
+  const link = clients.some(c => c.id === r.slug) ? `/c/${encodeURIComponent(r.slug)}` : `moodboard.html?` + new URLSearchParams({name:r.name, contact:r.contact, type:r.type, lang:r.lang || 'en', c:r.slug || ''});
+  const pal = (r.palette || []).map(c => `<div><i style="background:${safeHex(c)}"></i>${esc(c)}</div>`).join('');
+  $('#panel').innerHTML = `<button class="btn alt x" id="xx">Close ✕</button>
+    <span class="st st-${esc(r.status)}">${esc(SL[r.status] || r.status)}</span>
+    <h2>${esc(r.name)}</h2><div class="mt" style="color:var(--mute)">${esc(r.contact)} · ${esc(r.type)} · ${r.lang === 'de' ? 'Deutsch' : 'English'} · ${r.status === 'draft' ? `not sent yet · last saved ${esc(when(lastAt(r)))}${isLive(r) ? ' · <span class="live">working now</span>' : ''}` : `sent ${esc(when(r.sentAt || r.createdAt))}`}</div>
+    ${r.status === 'draft' ? `<div class="msg" style="margin:12px 0;font-size:15px">This client is still building their board. It updates here live as they work and turns <b>New</b> when they press Send.</div>` : ''}
+    <img class="big" id="big" alt="Mood board of ${esc(r.name)}" ${safeImg(r.thumb) ? `src="${safeImg(r.thumb)}"` : 'hidden'}>
+    <div class="acts"><a class="btn" id="dl" download="${esc((r.slug || 'client') + '-moodboard.jpg')}" href="#">Download board</a><button class="btn alt" id="cp">Copy summary</button><a class="btn alt" href="${esc(link)}" target="_blank" rel="noopener">Open their studio ↗</a></div>
+    <div class="sec"><h4>Packages</h4><div class="chips">${(r.packages||[]).map(p => `<span class="chip" style="font-size:14px;padding:6px 12px">${esc(p)}</span>`).join('') || '<span class="mt">None picked</span>'}</div></div>
+    <div class="sec"><h4>Payment</h4><span class="chip plan" style="font-size:15px;padding:6px 14px">${esc(planText(r))}</span></div>
+    <div class="sec"><h4>Slogan</h4>${r.slogan ? `<div class="msg" style="font:600 20px 'Fredoka'">“${esc(r.slogan)}”</div>` : '<span class="mt">No slogan written</span>'}${r.sloganHelp ? '<div class="chips" style="margin-top:8px"><span class="chip" style="background:var(--c1)">Wants help writing a slogan</span></div>' : ''}</div>
+    <div class="sec"><h4>Tone of voice</h4><div class="chips">${(r.tones||[]).map(x => `<span class="chip" style="font-size:14px;padding:6px 12px">${esc(x)}</span>`).join('') || '<span class="mt">Not chosen</span>'}${r.address ? `<span class="chip plan" style="font-size:14px;padding:6px 12px">${esc(ADR[r.address] || r.address)}</span>` : ''}</div></div>
+    <div class="sec"><h4>Their two colors</h4><div class="sw">${(r.colors||[]).map(c => `<div><i style="background:${safeHex(c)}"></i>${esc(c)}</div>`).join('')}</div></div>
+    ${pal ? `<div class="sec"><h4>Chosen palette</h4><div class="sw">${pal}</div></div>` : ''}
+    <div class="sec"><h4>On their board</h4><ul class="picks">${(r.picks||[]).map(p => `<li>${esc(p)}</li>`).join('') || '<li>Nothing else listed</li>'}</ul></div>
+    ${r.message ? `<div class="sec"><h4>Their message</h4><div class="msg">${esc(r.message)}</div></div>` : ''}
+    ${r.status === 'draft' ? '' : `<div class="sec"><h4>Status</h4><div class="seg" id="seg">${STATUS.map(([k, n]) => `<button data-st="${k}" class="${r.status === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>`}
+    <div class="sec"><h4>Your notes</h4><textarea id="notes" placeholder="Call back Tuesday, wants 3-page site…">${esc(r.notes || '')}</textarea></div>
+    <div class="acts"><button class="btn warn" id="del">Delete board</button></div>`;
+  $('#sheet').classList.add('on');
+  if (keepNotes){ const n = $('#notes'); n.value = keepNotes.v; if (keepNotes.f){ n.focus(); n.setSelectionRange(keepNotes.a, keepNotes.b); } }
+  if (keepScroll) $('#panel').scrollTop = keepScroll;
+  if (fresh && r.status === 'new') setStatus(r, 'seen');
+  const full = await fullImage(r);
+  if (openId !== id) return;
+  const img = full || safeImg(r.thumb);
+  if (img){ $('#big').src = img; $('#big').hidden = false; $('#dl').href = img; } else $('#dl').hidden = true;
+}
+function close(){ openId = null; editId = null; $('#sheet').classList.remove('on'); }
+
+/* ---------- clients ---------- */
+function renderClients(){
+  $('#cgrid').innerHTML = clients.length ? clients.map(c => {
+    const n = rows.filter(r => r.slug === c.id).length;
+    return `<div class="cl"><div class="hd"><img src="assets/mascots/${MASCOT[c.type] || 'cup'}.png" alt=""><div><h3>${esc(c.name)}</h3><div class="mt" style="color:var(--mute);font-size:14px">${esc(c.contact)} · ${esc(TYPES[c.type] || c.type)} · ${c.lang === 'de' ? 'Deutsch' : 'English'}</div></div></div>
+      <div class="lnk">${esc(linkFor(c.id))}</div>
+      <div class="chips">${(c.pk || []).map(k => `<span class="chip">${esc(PK[k] || k)}</span>`).join('')}<span class="chip plan">${n} board${n === 1 ? '' : 's'}</span></div>
+      <div class="acts"><button class="btn" data-copy="${esc(c.id)}">Copy link</button><a class="btn alt" href="/c/${esc(c.id)}" target="_blank" rel="noopener">Open ↗</a><button class="btn alt" data-edit="${esc(c.id)}">Edit</button></div></div>`;
+  }).join('') : `<div class="empty" style="grid-column:1/-1"><img src="assets/mascots/handshake.png" alt=""><h2>No clients yet</h2><p>Create one to get their personal studio link.</p></div>`;
+}
+function clientForm(id){
+  editId = id; openId = null;
+  const c = clients.find(x => x.id === id) || {name:'', contact:'', type:'cafe', lang:'de', note:'', duo:[], pk:Object.keys(PK)};
+  const duo = c.duo?.length === 2 ? c.duo : ['#EE8B4F', '#2C5E3F'];
+  $('#panel').innerHTML = `<button class="btn alt x" id="xx">Close ✕</button>
+    <h2>${id ? 'Edit client' : 'New client'}</h2><p style="color:var(--mute);margin:4px 0 18px">This is what they see when they open their link.</p>
+    <form id="cf">
+      <div class="f-2"><div class="f-row"><label for="cfN">Business name</label><input class="f-in" id="cfN" required maxlength="120" value="${esc(c.name)}" placeholder="Luna Café"></div>
+      <div class="f-row"><label for="cfC">Contact first name</label><input class="f-in" id="cfC" required maxlength="120" value="${esc(c.contact)}" placeholder="Selin"></div></div>
+      <div class="f-2"><div class="f-row"><label for="cfT">Type</label><select class="f-in" id="cfT">${Object.entries(TYPES).map(([k, n]) => `<option value="${k}" ${c.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="f-row"><label for="cfL">Language</label><select class="f-in" id="cfL"><option value="de" ${c.lang === 'de' ? 'selected' : ''}>Deutsch</option><option value="en" ${c.lang === 'en' ? 'selected' : ''}>English</option></select></div></div>
+      <div class="f-row"><label for="cfNote">Personal note (shown on their welcome screen)</label><textarea id="cfNote" maxlength="600" placeholder="Hi Selin, great talking today! Have fun with this, there are no wrong answers.">${esc(c.note || '')}</textarea></div>
+      <div class="f-row"><span class="f-lbl">Starting colours</span><label class="tick"><input type="checkbox" id="cfDuo" ${c.duo?.length === 2 ? 'checked' : ''}>Pre-fill two colours (e.g. from their logo). They can still change them.</label>
+        <div class="cols"><input type="color" id="cfD0" value="${esc(duo[0])}" aria-label="Colour 1"><input type="color" id="cfD1" value="${esc(duo[1])}" aria-label="Colour 2"></div></div>
+      <div class="f-row"><span class="f-lbl">Packages they can choose</span><div class="cks">${Object.entries(PK).map(([k, n]) => `<label><input type="checkbox" name="pk" value="${k}" ${(c.pk || []).includes(k) ? 'checked' : ''}>${n}</label>`).join('')}</div></div>
+      <div id="cfOut"></div>
+      <div class="acts"><button class="btn" type="submit">${id ? 'Save changes' : 'Create client & link'}</button>${id ? '<button class="btn warn" type="button" id="cfDel">Delete client</button>' : ''}</div>
+    </form>`;
+  $('#sheet').classList.add('on');
+}
+async function saveClient(){
+  const pk = [...document.querySelectorAll('input[name=pk]:checked')].map(i => i.value);
+  if (!pk.length){ toast('Pick at least one package'); return; }
+  const data = {name:$('#cfN').value.trim(), contact:$('#cfC').value.trim(), type:$('#cfT').value, lang:$('#cfL').value, note:$('#cfNote').value.trim(),
+    duo:$('#cfDuo').checked ? [$('#cfD0').value.toUpperCase(), $('#cfD1').value.toUpperCase()] : [], pk};
+  const isNew = !editId, id = editId || `${slugify(data.name)}-${Math.random().toString(36).slice(2, 6)}`;
+  try{
+    if (demo){ const i = clients.findIndex(c => c.id === id); i < 0 ? clients.unshift({id, ...data}) : clients[i] = {...clients[i], ...data}; renderClients(); }
+    else {
+      const c = await api('/api/clients', {method:'POST', body:JSON.stringify({id, data})});
+      const i = clients.findIndex(x => x.id === id); i < 0 ? clients.unshift(c) : clients[i] = c; renderClients();
+    }
+  }catch(e){ toast('Could not save: ' + e.message); return; }
+  editId = id;
+  $('#cfOut').innerHTML = `<div class="done-box"><b>${isNew ? 'Client created.' : 'Saved.'}</b> Their personal link:<div class="lnk" style="margin:8px 0">${esc(linkFor(id))}</div><div class="acts"><button class="btn" type="button" data-copy="${esc(id)}">Copy link</button><a class="btn alt" href="/c/${esc(id)}" target="_blank" rel="noopener">Open ↗</a></div></div>`;
+  toast(isNew ? 'Client created' : 'Saved');
+}
+async function copyLink(id){ try{ await navigator.clipboard.writeText(linkFor(id)); toast('Link copied'); }catch(e){ toast(linkFor(id)); } }
+function setView(v){
+  view = v; document.querySelectorAll('#tabsw button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('#app').hidden = v !== 'boards'; $('#appC').hidden = v !== 'clients'; $('#q').hidden = v !== 'boards';
+  if (v === 'clients') renderClients();
+}
+$('#tabsw').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v); });
+$('#newC').onclick = $('#newC2').onclick = () => clientForm(null);
+document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (c) copyLink(c.dataset.copy); const ed = e.target.closest('[data-edit]'); if (ed) clientForm(ed.dataset.edit); });
+$('#panel').addEventListener('submit', e => { if (e.target.id === 'cf'){ e.preventDefault(); saveClient(); } });
+
+/* ---------- data actions ---------- */
+async function fullImage(r){
+  if (demo) return '';
+  if (r._full != null) return r._full;
+  r._full = safeUrl(r.image);
+  return r._full;
+}
+async function setStatus(r, st){
+  r.status = st; r._local = Date.now(); render();
+  if (!demo) try{ await api('/api/boards', {method:'PATCH', body:JSON.stringify({id:r.id, status:st})}); }catch(e){ toast('Could not save status'); }
+}
+async function saveNotes(r, v){
+  if (v === (r.notes || '')) return; r.notes = v; r._local = Date.now();
+  if (!demo) try{ await api('/api/boards', {method:'PATCH', body:JSON.stringify({id:r.id, notes:v.slice(0, 5000)})}); toast('Notes saved'); }catch(e){ toast('Could not save notes'); }
+  else toast('Notes saved (preview)');
+}
+async function remove(r){
+  if (!demo) try{ await api('/api/boards?id=' + encodeURIComponent(r.id), {method:'DELETE'}); }catch(e){ toast('Could not delete'); return; }
+  gone.add(r.id);
+  rows = rows.filter(x => x !== r); close(); render(); toast('Board deleted');
+}
+
+/* ---------- events ---------- */
+$('#rail').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b){ filter = b.dataset.f; render(); } });
+$('#grid').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) detail(b.dataset.id); });
+$('#q').addEventListener('input', e => { query = e.target.value; render(); });
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet' || e.target.id === 'xx') close(); });
+$('#panel').addEventListener('click', async e => {
+  if (e.target.id === 'cfDel'){
+    if (delArm !== 'c:' + editId){ delArm = 'c:' + editId; e.target.textContent = 'Click again: link stops working'; return; }
+    delArm = null; const id = editId;
+    try{ if (!demo) await api('/api/clients?id=' + encodeURIComponent(id), {method:'DELETE'}); clients = clients.filter(c => c.id !== id); close(); renderClients(); toast('Client deleted'); }catch(err){ toast('Could not delete'); }
+    return;
+  }
+  const r = rows.find(x => x.id === openId); if (!r) return;
+  const st = e.target.closest('[data-st]')?.dataset.st;
+  if (st) setStatus(r, st);
+  if (e.target.id === 'cp'){
+    const text = `${r.name} (${r.contact}, ${r.type})\n📦 ${(r.packages||[]).join(', ')}\n💳 ${planText(r)}\n💬 ${r.slogan || '-'}${r.sloganHelp ? ' (wants help)' : ''}\n🗣️ ${(r.tones||[]).join(', ')} · ${ADR[r.address] || ''}\n🎨 ${(r.colors||[]).join(' ')}\n${(r.picks||[]).join('\n')}${r.message ? `\n💬 ${r.message}` : ''}`;
+    try{ await navigator.clipboard.writeText(text); toast('Summary copied'); }catch(err){ toast('Copy blocked by the browser'); }
+  }
+  if (e.target.id === 'del'){
+    if (delArm === r.id){ delArm = null; remove(r); }
+    else { delArm = r.id; e.target.textContent = 'Click again to delete for good'; setTimeout(() => { if (delArm === r.id){ delArm = null; const b = $('#del'); if (b) b.textContent = 'Delete board'; } }, 4000); }
+  }
+});
+$('#panel').addEventListener('focusout', e => { if (e.target.id === 'notes'){ const r = rows.find(x => x.id === openId); if (r) saveNotes(r, e.target.value); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+function showApp(){ $('#gate').hidden = true; $('#tabsw').hidden = false; $('#newC').hidden = false; setView(view); render(); }
+
+/* ---------- preview mode (page opened as a local file) ---------- */
+function startDemo(){
+  demo = true; $('#demo').hidden = false;
+  const ago = m => new Date(Date.now() - m*60000);
+  rows = [
+    {id:'s1', name:'Luna Café', contact:'Selin', type:'cafe', lang:'de', slug:'luna-cafe', status:'new', createdAt:ago(12), packages:['Website','Social media'], plan:'install', months:12, slogan:'Kaffee wie zu Hause', sloganHelp:false, tones:['Warm','Friendly','Down-to-earth'], address:'du',
+     colors:['#C2185B','#F6F1E1'], palette:['#C2185B','#F6F1E1','#38E29E','#FFFDF4','#241F15'], picks:['🔤 Fonts: Handwritten (Gluten)','✨ Vibe words: Cozy, Handmade, Warm','📝 Notes: What we love: big windows, plants'], message:'Open Mon–Sat. No pink on the menu please!'},
+    {id:'s2', name:'Brotzeit Bakery', contact:'Jonas', type:'bakery', lang:'en', slug:'brotzeit', status:'contacted', createdAt:ago(60*26), packages:['Logo & branding','Menu & print','Google & SEO'], plan:'once', months:0, slogan:'', sloganHelp:true, tones:['Traditional','Warm'], address:'sie',
+     colors:['#A47551','#F3E9DC'], palette:['#F3E9DC','#D9B99B','#A47551','#6B4226','#2B1B12'], picks:['🔤 Fonts: Elegant Bistro (DM Serif Display)','✨ Vibe words: Rustic, Warm, Natural'], message:''},
+    {id:'s3', name:'Bar Nocturne', contact:'Aylin', type:'bar', lang:'en', slug:'nocturne', status:'won', createdAt:ago(60*24*9), packages:['Website','Online ordering'], plan:'monthly', months:0, slogan:'After dark, done right', sloganHelp:false, tones:['Bold','Premium'], address:'mix',
+     colors:['#3A0CA3','#FFD60A'], palette:['#0F0F1A','#3A0CA3','#F72585','#4CC9F0','#FFD60A'], picks:['✨ Vibe words: Bold, Luxe, Urban'], message:'Launch before New Year’s Eve.'},
+  ];
+  rows.unshift({id:'s0', name:'Café Müller', contact:'Anna', type:'cafe', lang:'de', slug:'cafe-mueller', status:'draft', createdAt:ago(20), updatedAt:new Date(), packages:['Website'], plan:'once', months:0, slogan:'', sloganHelp:false, tones:['Cozy'], address:'mix', message:'', picks:['🎨 Palettes: Soft & airy', '✨ Vibe words: Cozy, Natural'], colors:['#A9CFE8','#2C5E3F'], palette:['#A9CFE8','#2C5E3F','#F5F0E2','#FFFDF4','#241F15'], thumb:''});
+  clients = [
+    {id:'luna-cafe-k3f9', name:'Luna Café', contact:'Selin', type:'cafe', lang:'de', note:'Hi Selin! Schön, dass wir gesprochen haben. Viel Spaß damit!', duo:['#C2185B','#F6F1E1'], pk:['website','social','brand','menu']},
+    {id:'brotzeit-a71c', name:'Brotzeit Bakery', contact:'Jonas', type:'bakery', lang:'en', note:'', duo:[], pk:Object.keys(PK)},
+  ];
+  rows[0].slug = 'luna-cafe-k3f9'; rows[1].slug = 'brotzeit-a71c';
+  showApp();
+}
+
+/* ---------- boot: boards and clients come from /api (Vercel functions + Blob storage) ---------- */
+// No sign-in: anyone with this page's address can see and manage the boards.
+const docCache = new Map(), gone = new Set();  // board file URL -> board (files never change)
+const toDates = d => { for (const k of ['createdAt', 'updatedAt', 'sentAt']) if (typeof d[k] === 'number') d[k] = new Date(d[k]); return d; };
+async function loadBoards(){
+  const {boards} = await api('/api/boards');
+  const keep = Object.fromEntries(rows.map(r => [r.id, r]));
+  const out = await Promise.all(boards.filter(b => !gone.has(b.id)).map(async b => {
+    if (!docCache.has(b.url)){ const r = await fetch(b.url); if (!r.ok) return keep[b.id] || null; docCache.set(b.url, toDates(await r.json())); }
+    const v = docCache.get(b.url), o = keep[b.id];
+    // keep what you just typed or clicked if the server copy is older than your change
+    return {id:b.id, ...v, ...(o && o._local > b.at ? {status:o.status, notes:o.notes, _local:o._local} : {})};
+  }));
+  rows = out.filter(Boolean).sort((a, b) => (lastAt(b) || 0) - (lastAt(a) || 0)).slice(0, 300);
+}
+async function loadClients(){
+  const {clients:c} = await api('/api/clients');
+  clients = c.map(toDates);
+}
+let loaded = false, busy = false, openSig = '';
+async function refresh(){
+  if (busy) return; busy = true;
+  try{
+    await Promise.all([loadBoards(), loadClients()]);
+    if (!loaded){ loaded = true; showApp(); }
+    else {
+      const sig = r => r ? JSON.stringify([r.updatedAt, r.sentAt, r.status, r.image]) : '';
+      if (openId && sig(rows.find(x => x.id === openId)) !== openSig) detail(openId, false);
+      render(); if (view === 'clients' && !editId) renderClients();
+    }
+  }catch(e){
+    if (!loaded) gate(`<h2>Can't load boards</h2><p>The server didn't answer. This page keeps trying every few seconds.</p><div class="err">${esc(e.message)}</div>`);
+  }finally{ busy = false; }
+}
+async function boot(){
+  if (location.protocol === 'file:'){ startDemo(); return; }
+  gate('<p>Loading boards…</p>');
+  await refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+}
+boot();
+setInterval(() => { if (!$('#app').hidden) render(); }, 30000); // keeps "working now" fresh
+</script>
+</body>
+</html>

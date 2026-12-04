@@ -68,6 +68,12 @@
           <button onClick="{{ copy }}" style="flex:1; font-family:'Fredoka',sans-serif; font-weight:600; font-size:15px; padding:12px 22px; border-radius:999px; border:0; cursor:pointer; background:#2C5E3F; color:#FFFDF4; transition:transform .18s ease" style-hover="transform:translateY(-2px)">{{ copyLabel }}</button>
           <a href="{{ link }}" target="_blank" style="display:inline-flex; align-items:center; gap:8px; font-family:'Fredoka',sans-serif; font-weight:600; font-size:15px; padding:12px 22px; border-radius:999px; background:#FFFDF4; border:1.5px solid rgba(36,31,21,.16); transition:transform .18s ease" style-hover="transform:translateY(-2px); color:#241F15">Preview ↗</a>
         </div>
+        <span style="font-family:'Fredoka',sans-serif; font-weight:600; font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:rgba(36,31,21,.6); margin-top:8px">Mood Board Studio link ✦</span>
+        <div style="background:#FBEABF; border:1.5px solid rgba(36,31,21,.12); border-radius:18px; padding:12px 16px; font-family:'Fredoka',sans-serif; font-weight:500; font-size:13px; color:#2C5E3F; overflow-wrap:anywhere">{{ link2 }}</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap">
+          <button onClick="{{ copy2 }}" style="flex:1; font-family:'Fredoka',sans-serif; font-weight:600; font-size:15px; padding:12px 22px; border-radius:999px; border:0; cursor:pointer; background:#F2BE45; color:#241F15; transition:transform .18s ease" style-hover="transform:translateY(-2px)">{{ copyLabel2 }}</button>
+          <a href="{{ link2 }}" target="_blank" style="display:inline-flex; align-items:center; gap:8px; font-family:'Fredoka',sans-serif; font-weight:600; font-size:15px; padding:12px 22px; border-radius:999px; background:#FFFDF4; border:1.5px solid rgba(36,31,21,.16); transition:transform .18s ease" style-hover="transform:translateY(-2px); color:#241F15">Preview ↗</a>
+        </div>
         <span style="font-size:12.5px; color:rgba(36,31,21,.5)">In the real product this becomes gub.li/{{ slug }} with a secret token — see the handoff spec.</span>
       </div>
     </div>
@@ -76,7 +82,7 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
-  state = { name: '', contact: '', type: 'cafe', lang: 'en', copied: false };
+  state = { name: '', contact: '', type: 'cafe', lang: 'en', copied: false, copied2: false };
 
   renderVals() {
     const s = this.state;
@@ -88,13 +94,19 @@ class Component extends DCLogic {
     p.set('lang', s.lang);
     p.set('c', slug);
     const link = 'Vibe Check.dc.html?' + p.toString();
+    const link2 = 'moodboard.html?' + p.toString();
     return {
-      name: s.name, contact: s.contact, type: s.type, lang: s.lang, slug, link,
-      onName: (e) => this.setState({ name: e.currentTarget.value, copied: false }),
-      onContact: (e) => this.setState({ contact: e.currentTarget.value, copied: false }),
-      onType: (e) => this.setState({ type: e.currentTarget.value, copied: false }),
-      onLang: (e) => this.setState({ lang: e.currentTarget.value, copied: false }),
+      name: s.name, contact: s.contact, type: s.type, lang: s.lang, slug, link, link2,
+      onName: (e) => this.setState({ name: e.currentTarget.value, copied: false, copied2: false }),
+      onContact: (e) => this.setState({ contact: e.currentTarget.value, copied: false, copied2: false }),
+      onType: (e) => this.setState({ type: e.currentTarget.value, copied: false, copied2: false }),
+      onLang: (e) => this.setState({ lang: e.currentTarget.value, copied: false, copied2: false }),
       copyLabel: s.copied ? '✓ Copied!' : '🔗 Copy link',
+      copyLabel2: s.copied2 ? '✓ Copied!' : '🎨 Copy mood board link',
+      copy2: () => {
+        try { navigator.clipboard.writeText(new URL(link2, window.location.href).href); } catch (e) {}
+        this.setState({ copied2: true });
+      },
       copy: () => {
         try { navigator.clipboard.writeText(new URL(link, window.location.href).href); } catch (e) {}
         this.setState({ copied: true });

@@ -127,6 +127,30 @@
       color: #888070;
       font-weight: 600;
     }
+    .menu {
+      position: sticky; top: 12px; z-index: 10;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+      background: var(--card); border: 2px solid rgba(36,31,21,0.08);
+      border-radius: 999px; padding: 6px; margin: 0 auto 2rem; width: fit-content; max-width: 100%;
+      box-shadow: 0 4px 15px rgba(36,31,21,0.06);
+    }
+    .menu a {
+      font-family: 'Fredoka', sans-serif; font-weight: 500; font-size: 15px;
+      color: var(--ink); text-decoration: none; padding: 9px 16px; border-radius: 999px;
+    }
+    .menu a:hover { background: var(--paper); }
+    .menu a.hot { background: var(--c1); font-weight: 600; }
+    .feature {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem;
+      background: var(--c1); border: 3px solid var(--ink); border-radius: var(--r);
+      box-shadow: 6px 6px 0 var(--ink); padding: 1.75rem; margin-bottom: 1.5rem;
+    }
+    .feature img { width: 110px; flex: none; }
+    .feature div { flex: 1; min-width: 220px; }
+    .feature h3 { font-family: 'Fredoka', sans-serif; font-size: 1.9rem; margin: 0 0 .4rem; }
+    .feature p { margin: 0 0 1rem; color: #3d3628; line-height: 1.5; }
+    .tag { display: inline-block; background: var(--pine); color: #FBF2D8; font: 600 12px 'Fredoka', sans-serif; letter-spacing: .06em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; transform: rotate(-3deg); margin-bottom: .6rem; }
+    .btn.alt { background: var(--card); color: var(--ink); border: 2px solid var(--ink); margin-left: 6px; }
   </style>
 </head>
 <body>
@@ -138,6 +162,36 @@
       <h1>Gubly Customer Portal</h1>
       <p class="subtitle">Client Portal & Moodboard Experience · Sugar Pop Design System</p>
     </header>
+
+    <nav class="menu" aria-label="Portal menu">
+      <a href="./moodboard.html" class="hot">🎨 Mood Board Studio</a>
+      <a href="./admin.html" class="hot">📥 Client Inbox</a>
+      <a href="./Vibe Check.dc.html">Vibe Check</a>
+      <a href="./Link Maker.dc.html">Link Maker</a>
+      <a href="./Project Hub.dc.html">Project Hub</a>
+      <a href="./Admin Dashboard.dc.html">Admin</a>
+    </nav>
+
+    <section class="feature">
+      <img src="./assets/mascots/pencil.png" alt="">
+      <div>
+        <span class="tag">New · send this to clients</span>
+        <h3>Mood Board Studio</h3>
+        <p>Clients build their own board: drag in palettes, fonts, vibe words, their photos, links, sticky notes and stickers. Starter templates, undo, EN/DE, works on phones. They start from their two colours, pick packages and a payment plan, and hit “Send to Gubly”. It lands in your Client Inbox.</p>
+        <a href="./moodboard.html" class="btn">Open the studio</a>
+        <a href="./Link Maker.dc.html" class="btn alt">Make a client link</a>
+      </div>
+    </section>
+
+    <section class="feature" style="background: var(--c2)">
+      <img src="./assets/mascots/bell.png" alt="">
+      <div>
+        <span class="tag">Only you</span>
+        <h3>Client Inbox</h3>
+        <p>Every board a client sends lands here: their picture, the two colours and palette they chose, the packages they want, how they want to pay, and their message. Sign in with Google, set a status, keep notes.</p>
+        <a href="./admin.html" class="btn">Open the inbox</a>
+      </div>
+    </section>
 
     <div class="grid">
       <div class="card card-1">
