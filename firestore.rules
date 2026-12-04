@@ -1,41 +1,25 @@
 rules_version = '2';
 
-// Gubly client inbox
-// - Anyone with a studio link can save and send their own mood board (size-checked).
-// - Only the owner can read, update status/notes or delete.
-// - The owner is whoever first claims the inbox on /admin (config/owner is
-//   write-once), so no email address has to live in this public repo.
+// Gubly client inbox, open version (no sign-in, on purpose).
+// - Clients save and send their own mood boards (shape- and size-checked).
+// - Anyone who opens /admin can see boards, set status/notes, delete, and manage client links.
+//   Nothing here is sensitive; keep the /admin address to yourself.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() { return request.auth != null; }
-    function ownerDoc() { return /databases/$(database)/documents/config/owner; }
-    function isOwner() {
-      return signedIn() && exists(ownerDoc()) && get(ownerDoc()).data.uid == request.auth.uid;
-    }
     function str(v, max) { return v is string && v.size() <= max; }
-
-    match /config/owner {
-      allow read: if signedIn();
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid', 'email', 'at'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.at == request.time;
-      allow update, delete: if false;
-    }
 
     // Per-client settings you make in /admin → Clients. The studio at /c/<id> reads them.
     match /clients/{id} {
       allow read: if true;
-      allow create, update: if isOwner()
-        && request.resource.data.keys().hasOnly(['name', 'contact', 'type', 'lang', 'note', 'duo', 'pk', 'createdAt', 'updatedAt'])
+      allow create, update: if request.resource.data.keys().hasOnly(['name', 'contact', 'type', 'lang', 'note', 'duo', 'pk', 'createdAt', 'updatedAt'])
         && str(request.resource.data.name, 120)
         && str(request.resource.data.contact, 120)
         && str(request.resource.data.note, 600)
         && request.resource.data.lang in ['en', 'de']
         && request.resource.data.duo is list && request.resource.data.duo.size() <= 2
         && request.resource.data.pk is list && request.resource.data.pk.size() <= 10;
-      allow delete: if isOwner();
+      allow delete: if true;
     }
 
     // A board as the client's studio writes it.
@@ -61,9 +45,7 @@ service cloud.firestore {
         && str(d.thumb, 120000);
     }
 
-    // Board ids are 20 random characters kept in the client's browser, so only
-    // that browser can find its board again to keep saving it.
-    match /moodboards/{id} {
+        match /moodboards/{id} {
       // First save: a draft while they work, or straight to "new" if the first thing they do is Send.
       allow create: if validBoard(request.resource.data)
         && request.resource.data.status in ['draft', 'new']
@@ -73,8 +55,9 @@ service cloud.firestore {
         && (!('sentAt' in request.resource.data) || request.resource.data.sentAt == request.time);
       // Later saves from the studio: board content only. Status can only go draft -> new (when they press Send);
       // your notes, status and the creation time stay untouched.
-      allow update: if (isOwner()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notes']))
+      allow update: if (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notes'])
+          && request.resource.data.status in ['draft', 'new', 'seen', 'contacted', 'offer', 'won', 'lost']
+          && (!('notes' in request.resource.data) || str(request.resource.data.notes, 5000)))
         || (validBoard(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['notes', 'createdAt', 'slug'])
           && request.resource.data.updatedAt == request.time
@@ -82,14 +65,14 @@ service cloud.firestore {
               || (resource.data.status == 'draft' && request.resource.data.status == 'new'))
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['sentAt'])
               || request.resource.data.sentAt == request.time));
-      allow read, delete: if isOwner();
+      allow read, delete: if true;
 
       match /files/{file} {
         allow create, update: if file == 'image'
           && existsAfter(/databases/$(database)/documents/moodboards/$(id))
           && request.resource.data.keys().hasOnly(['src'])
           && str(request.resource.data.src, 1000000);
-        allow read, delete: if isOwner();
+        allow read, delete: if true;
       }
     }
   }

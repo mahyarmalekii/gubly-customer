@@ -129,7 +129,6 @@ textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius
   <input class="srch" id="q" type="search" placeholder="Search clients…" aria-label="Search clients" hidden>
   <div class="tabsw" id="tabsw" hidden><button data-v="boards" class="on">Boards</button><button data-v="clients">Clients</button></div>
   <button class="btn" id="newC" hidden>+ New client</button>
-  <button class="btn alt" id="out" hidden>Sign out</button>
 </header>
 
 <div id="gate" class="gate"><div class="gcard"><p>Loading…</p></div></div>
@@ -370,42 +369,18 @@ async function boot(){
   let cfg;
   cfg = window.GUBLY_FIREBASE;
   if (!cfg) try{ const res = await fetch('/__/firebase/init.json'); if (!res.ok) throw 0; cfg = await res.json(); }catch(e){ startDemo(); return; }
-  const [app, auth, fs] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
-  const a = app.initializeApp(cfg), au = auth.getAuth(a), db = fs.getFirestore(a);
-  fb = {db, fs, au, auth};
-  const signInCard = (err = '') => gate(`<img src="assets/mascots/vip.png" alt=""><h2>Client Inbox</h2><p>Sign in with your Google account to see the boards your clients send.</p><button class="btn" id="go">Sign in with Google</button>${err ? `<div class="err">${esc(err)}</div>` : ''}`);
-  $('#gate').addEventListener('click', async e => {
-    if (e.target.id === 'go'){ try{ await auth.signInWithPopup(au, new auth.GoogleAuthProvider()); }catch(err){ signInCard('Sign-in failed: ' + (err.code || err.message)); } }
-    if (e.target.id === 'claim'){
-      try{ await fs.setDoc(fs.doc(db, 'config', 'owner'), {uid:au.currentUser.uid, email:au.currentUser.email || '', at:fs.serverTimestamp()}); listen(); }
-      catch(err){ gate(`<h2>Could not claim</h2><p>Someone already owns this inbox, or Firestore isn't set up yet.</p><div class="err">${esc(err.code || err.message)}</div>`); }
-    }
-    if (e.target.id === 'so') auth.signOut(au);
-  });
-  $('#out').onclick = () => auth.signOut(au);
-  let unsub = null;
-  function listen(){
-    gate('<p>Loading boards…</p>');
-    const q = fs.query(fs.collection(db, 'moodboards'), fs.orderBy('updatedAt', 'desc'), fs.limit(300));
-    const u2 = fs.onSnapshot(fs.query(fs.collection(db, 'clients'), fs.orderBy('createdAt', 'desc')), snap => { clients = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === 'clients') renderClients(); }, () => {});
-    const u1 = fs.onSnapshot(q, snap => {
-      const keep = Object.fromEntries(rows.map(r => [r.id, r]));
-      rows = snap.docs.map(d => { const v = d.data(), o = keep[d.id]; return {id:d.id, ...v, _full:o && String(o.sentAt?.seconds) === String(v.sentAt?.seconds) ? o._full : undefined}; });
-      showApp();
-    }, err => gate(`<h2>No access</h2><p>This Google account can't read the inbox.</p><div class="err">${esc(err.code || err.message)}</div><p></p><button class="btn alt" id="so">Use another account</button>`));
-    unsub = () => { u1(); u2(); };
-  }
-  auth.onAuthStateChanged(au, async user => {
-    if (unsub){ unsub(); unsub = null; }
-    $('#out').hidden = !user; $('#q').hidden = true; rows = []; clients = []; close();
-    if (!user){ signInCard(); return; }
-    try{
-      const own = await fs.getDoc(fs.doc(db, 'config', 'owner'));
-      if (!own.exists()) gate(`<img src="assets/mascots/handshake.png" alt=""><h2>Claim your inbox</h2><p>No owner yet. Claim it with <b>${esc(user.email)}</b>. After this, only this account can see client boards.</p><button class="btn" id="claim">Make this account the owner</button>`);
-      else if (own.data().uid !== user.uid) gate(`<h2>Not the owner</h2><p>${esc(user.email)} can't open this inbox.</p><button class="btn alt" id="so">Use another account</button>`);
-      else listen();
-    }catch(err){ gate(`<h2>Firestore not ready</h2><p>Create the Firestore database in the Firebase console and deploy the rules (see README), then reload.</p><div class="err">${esc(err.code || err.message)}</div>`); }
-  });
+  const [app, fs] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-firestore.js')]);
+  const db = fs.getFirestore(app.initializeApp(cfg));
+  if (cfg.emulator) fs.connectFirestoreEmulator(db, ...cfg.emulator); // local testing only
+  fb = {db, fs};
+  // No sign-in: anyone with this page's address can see and manage the boards.
+  gate('<p>Loading boards…</p>');
+  fs.onSnapshot(fs.query(fs.collection(db, 'clients'), fs.orderBy('createdAt', 'desc')), snap => { clients = snap.docs.map(d => ({id:d.id, ...d.data()})); if (view === 'clients') renderClients(); }, () => {});
+  fs.onSnapshot(fs.query(fs.collection(db, 'moodboards'), fs.orderBy('updatedAt', 'desc'), fs.limit(300)), snap => {
+    const keep = Object.fromEntries(rows.map(r => [r.id, r]));
+    rows = snap.docs.map(d => { const v = d.data(), o = keep[d.id]; return {id:d.id, ...v, _full:o && String(o.sentAt?.seconds) === String(v.sentAt?.seconds) ? o._full : undefined}; });
+    showApp();
+  }, err => gate(`<h2>Database not ready</h2><p>Create the Firestore database in the Firebase console and publish the rules from <code>firestore.rules</code> (see SETUP.md), then reload.</p><div class="err">${esc(err.code || err.message)}</div>`));
 }
 boot();
 setInterval(() => { if (!$('#app').hidden) render(); }, 30000); // keeps "working now" fresh

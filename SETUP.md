@@ -5,7 +5,7 @@ The site runs on **Vercel** (hosting) and **Firebase** (database + your Google s
 
 | What | Address | Who |
 |---|---|---|
-| **Your admin panel** (boards + clients) | `https://DOMAIN/admin` (also `https://DOMAIN/`) | you only (Google sign-in) |
+| **Your admin panel** (boards + clients) | `https://DOMAIN/admin` (also `https://DOMAIN/`) | you (no sign-in; keep the address to yourself) |
 | **A client's studio** | `https://DOMAIN/c/<client-id>` (copy it from Admin → Clients) | that client |
 | Portal menu | `https://DOMAIN/index` | you |
 
@@ -15,21 +15,15 @@ Admin → **Clients** → **+ New client** → business name, contact first name
 a personal note, optional starting colours, and which packages they may choose → **Create client & link** → **Copy link**.
 Edit any time; the client sees changes next time they open the link. Deleting a client makes their link stop working.
 
-## One-time Firebase setup (about 10 minutes)
+## One-time Firebase setup (about 3 minutes, no sign-in needed anywhere)
 
-1. **Firestore**: Firebase console → project `gubly-customer` → *Build → Firestore Database → Create database* (production mode, region `eur3` or `europe-west3`).
-2. **Google sign-in**: *Build → Authentication → Get started → Sign-in method → Google → Enable*.
-3. **Allow your Vercel domain**: *Authentication → Settings → Authorized domains → Add domain* → `DOMAIN`.
-4. **Web config**: already filled in (`firebase-config.js`, project `gubly-customer`). It is public by design; the security rules protect your data.
-5. **Security rules**, from this folder on your computer:
-   ```
-   firebase deploy --only firestore:rules
-   ```
-6. Open `/admin`, sign in with Google and press **Make this account the owner**.
-   Do this right after setup: the first account to claim the inbox owns it, and nobody can change that afterwards
-   (except you, by deleting `config/owner` in the Firestore console).
+1. **Firestore**: Firebase console → project `gubly-customer` → *Build → Firestore Database → Create database*
+   (production mode, region `eur3` or `europe-west3`).
+2. **Rules**: in Firestore, open the **Rules** tab, replace everything with the contents of `firestore.rules`
+   from this repo, and press **Publish**. (Or, from this folder: `firebase deploy --only firestore:rules`.)
 
-Until steps 1–5 are done, boards can't be saved: the studio falls back to "download + send by email".
+That's it. Nobody signs in: you open `/admin`, clients open their `/c/<id>` link.
+Anyone who knows the `/admin` address can see and manage the boards, so keep it to yourself.
 
 ## How a board reaches you
 
