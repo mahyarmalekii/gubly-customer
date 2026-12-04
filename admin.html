@@ -28,6 +28,7 @@ a{color:inherit}
 .top{position:sticky;top:12px;z-index:20;margin:12px;display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 8px 6px 10px;box-shadow:var(--sh)}
 .brand{text-decoration:none;display:flex;align-items:center;gap:8px;font:600 17px "Fredoka";white-space:nowrap}
 .brand img{width:36px;height:36px;object-fit:contain}
+.brand img.wm{width:auto;height:26px;margin:0 4px}
 .badge{background:var(--c3);color:#fff;border-radius:999px;font:600 12px "Fredoka";padding:2px 9px}
 .sp{flex:1}
 .srch{width:min(260px,30vw);border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:9px 14px;font-size:15px}
@@ -122,7 +123,7 @@ textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="./"><img src="assets/gubli-logo.png" alt="Gubly"><span>Client Inbox</span></a>
+  <a class="brand" href="./"><img src="assets/gubli-wordmark.png" alt="gubli" class="wm"><span>Client Inbox</span></a>
   <span class="badge" id="newCount" hidden></span>
   <div class="sp"></div>
   <input class="srch" id="q" type="search" placeholder="Search clients…" aria-label="Search clients" hidden>
