@@ -54,10 +54,14 @@
     { id:'cormorant',name:'Cormorant Garamond', css:"'Cormorant Garamond'", feel:'refined & airy' },
     { id:'mono',     name:'Space Mono',         css:"'Space Mono'",         feel:'techy & quirky' },
   ],
+  // The package: Website Design + One Year of Support (animations included), paid one of two ways.
+  package: {
+    title:'Website Design', titleDe:'Website-Design', plus:'+ One Year of Support', plusDe:'+ Ein Jahr Support',
+    items:[['🖥','Website design','Website-Design'],['✨','Animations included','Animationen inklusive'],['🛟','One year of support','Ein Jahr Support']],
+  },
   plans: [
-    { id:'starter',  name:'Starter',  tag:'One-page site',  items:['One-page website','Menu / info section','Contact & map','Mobile-friendly'] },
-    { id:'standard', name:'Standard', tag:'Most popular',   items:['Up to 5 pages','Photo gallery','Reservation / contact form','Basic SEO','EN + DE'] },
-    { id:'full',     name:'Full Care',tag:'Site + social',  items:['Everything in Standard','Social post templates','Monthly updates','Priority support'] },
+    { id:'once',    name:'€500 one-time', big:'€500', small:'One-Time Payment', smallDe:'Einmalzahlung' },
+    { id:'monthly', name:'€99 + €69/month', lines:[['€99','Signing Fee','Startgebühr'],['€69','/ month','/ Monat']] },
   ],
   shotUrl: (url) => `https://s.wordpress.com/mshots/v1/${encodeURIComponent('https://' + url)}?w=800&h=600`,
   byId(list, id){ return (list.find(x => x.id === id) || {}); },

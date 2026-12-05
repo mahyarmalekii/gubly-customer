@@ -166,3 +166,23 @@ textarea.in{resize:vertical;min-height:84px}
 .mi:hover .rs{opacity:1}
 @media (hover:none){.mi .mx,.mi .rs{opacity:1}}
 @media(max-width:640px){.adder{flex-direction:column}.mi .cap{font-size:10.5px}}
+
+/* ---------- package: one package, two ways to pay ---------- */
+.pkg{background:var(--card);border:2px solid var(--ink);border-radius:36px;padding:24px;box-shadow:6px 6px 0 var(--ink)}
+.pkg-t{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:18px;border-bottom:2px dashed var(--line2)}
+.pkg-t h3{margin:0;font-size:clamp(26px,3.4vw,38px);text-transform:none}
+.pkg-t p{margin:0;font:500 20px "Gluten","Fredoka",sans-serif;color:var(--pine)}
+.pkg-i{display:flex;flex-wrap:wrap;gap:8px}.pkg-i span{background:var(--c1);border-radius:999px;padding:7px 14px;font:600 14px "Fredoka",sans-serif}
+.pkg-i span:nth-child(2){background:var(--c3);color:#fff}
+.pays{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin-top:20px}
+.pay{position:relative;border:2.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:40px;padding:22px 20px;text-align:center;transition:transform .15s,box-shadow .15s;min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.pay:hover{transform:translateY(-3px)}
+.pay b{font:700 clamp(40px,6vw,60px)/1 "Fredoka",sans-serif}
+.pay span{font:500 18px "Gluten","Fredoka",sans-serif}
+.pay>div{display:flex;align-items:baseline;justify-content:center;gap:10px}.pay>div b{font-size:clamp(34px,5vw,48px)}
+.pay hr{width:80%;border:0;border-top:2px solid var(--ink);margin:8px auto}
+.pay.solid{background:var(--pine);color:var(--cream);border-color:var(--pine)}
+.pay.on{box-shadow:0 0 0 4px var(--c1),0 12px 28px rgba(36,31,21,.2)}
+.pay.on::after{content:"✓";position:absolute;top:-12px;right:18px;width:34px;height:34px;border-radius:50%;background:var(--c1);color:var(--ink);font:700 18px/34px "Fredoka",sans-serif;animation:pop .3s}
+.or{width:52px;height:52px;border-radius:50%;background:var(--c2);display:grid;place-items:center;font:600 18px "Fredoka",sans-serif}
+@media(max-width:640px){.pays{grid-template-columns:1fr}.or{margin:0 auto}.pkg{padding:18px;border-radius:28px}}

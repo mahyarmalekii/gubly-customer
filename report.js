@@ -29,7 +29,7 @@
     // ---------- plain text (email fallback) ----------
     const L = [];
     L.push(`🎉 ${d.name} sent their brief`);
-    L.push(`${type}${d.contact ? ' · ' + d.contact : ''}${reach ? ' · ' + reach : ''}`);
+    L.push(`${type}${d.contact ? ' · ' + d.contact : ''}${reach ? ' · ' + reach : ''}${d.phone ? ' · ' + d.phone : ''}`);
     L.push('');
     L.push(`📦 Plan: ${plan.name || '—'}`);
     if (d.planNote) L.push(`📝 ${d.planNote}`);
@@ -64,12 +64,13 @@
     const head = `<div style="background:${C.butter};border-radius:22px;padding:22px 24px;margin:0 0 14px">
       <div style="font:700 12px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase">New brief · ${esc(type)}</div>
       <div style="font:800 28px/1.15 Arial,sans-serif;margin:6px 0">${esc(d.name)}</div>
-      <div style="font:15px Arial,sans-serif">${esc(d.contact || '')}${d.contact && reach ? ' · ' : ''}${reachLink ? `<a href="${esc(reachLink)}" style="color:${C.ink}">${esc(reach)}</a>` : esc(reach)}</div>
+      <div style="font:15px Arial,sans-serif">${esc(d.contact || '')}${d.phone ? ' · ' + esc(d.phone) : ''}${(d.contact || d.phone) && reach ? ' · ' : ''}${reachLink ? `<a href="${esc(reachLink)}" style="color:${C.ink}">${esc(reach)}</a>` : esc(reach)}</div>
       ${d.logo ? `<img src="${esc(img(d.logo, 'logo'))}" alt="logo" style="max-height:70px;max-width:180px;margin-top:12px;background:#fff;border-radius:10px;padding:6px">` : ''}
     </div>`;
 
-    const planBox = box('What they want', `${plan.name ? `<div style="font:800 22px Arial,sans-serif;color:${C.pine}">${esc(plan.name)} <span style="font:600 13px Arial,sans-serif;color:${C.mute}">${esc(plan.tag || '')}</span></div>` : ''}
-      <ul style="font:14px/1.5 Arial,sans-serif;margin:8px 0 0;padding-left:18px">${(plan.items || []).map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
+    const K = GP.package || { items: [] };
+    const planBox = box('What they want', `${plan.name ? `<div style="font:800 22px Arial,sans-serif;color:${C.pine}">${esc(plan.name)}</div>` : ''}
+      <div style="font:14px/1.5 Arial,sans-serif;margin-top:6px">${esc(K.title || '')} ${esc(K.plus || '')} · ${K.items.map((i) => esc(i[1])).join(' · ')}</div>
       ${d.planNote ? `<div style="font:14px Arial,sans-serif;margin-top:6px">📝 ${esc(d.planNote)}</div>` : ''}`);
 
     const about = box('About them', table([
