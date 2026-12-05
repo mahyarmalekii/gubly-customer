@@ -1,35 +1,36 @@
-// Shared catalogue: used by customer.html (to show choices) and panel.html (to label answers).
+// Shared catalogue: used by customer.html (to show choices) and report.js (to label answers in your email).
 // EDIT HERE to change styles / palettes / fonts / plans. Plan names + contents are PLACEHOLDERS.
-window.GP = {
+(typeof window !== 'undefined' ? window : globalThis).GP = {
+  types: [['cafe','Café','Café','☕'],['restaurant','Restaurant','Restaurant','🍽'],['bar','Bar','Bar','🍸'],['bakery','Bakery','Bäckerei','🥐'],['retail','Shop','Laden','🛍']],
   goals: [['menu','Menu / products'],['booking','Reservations / booking'],['shop','Online shop'],['events','Events'],['story','Our story'],['contact','Contact & directions'],['gallery','Photo gallery'],['jobs','Jobs']],
   goalsDe: { menu:'Speisekarte / Produkte', booking:'Reservierung / Buchung', shop:'Online-Shop', events:'Events', story:'Unsere Geschichte', contact:'Kontakt & Anfahrt', gallery:'Fotogalerie', jobs:'Jobs' },
   vibes: ['Cozy','Fresh','Bold','Minimal','Playful','Elegant','Rustic','Modern','Friendly','Premium'],
   styles: [
-    { id:'naive',    name:'Naive Design',
+    { id:'naive',    tags:['playful','friendly'], name:'Naive Design',
       plain:'Hand-drawn & playful', says:'Wobbly shapes, doodles, bright colors — like a child drew it', plainDe:'Handgezeichnet & verspielt', saysDe:'Wackelige Formen, Kritzeleien, helle Farben',
       thumb:'<div style="flex:1;background:#FFF1B8;position:relative"><i style="position:absolute;left:10%;top:16%;width:34%;aspect-ratio:1;border-radius:50% 46% 54% 48%;background:#EE8B4F;border:3px solid #241F15"></i><i style="position:absolute;right:12%;top:30%;width:30%;height:34%;border-radius:12px 20px 10px 18px;background:#A9CFE8;border:3px solid #241F15;transform:rotate(6deg)"></i><i style="position:absolute;left:14%;bottom:12%;width:60%;height:12px;border-radius:9px;background:#2C5E3F;transform:rotate(-3deg)"></i></div>' },
-    { id:'hyperbloom',name:'Hyperbloom',
+    { id:'hyperbloom',tags:['playful','bold'], name:'Hyperbloom',
       plain:'Dreamy flowers & color', says:'Giant flowers and glowing colors everywhere — lush and romantic', plainDe:'Verträumte Blumen & Farben', saysDe:'Riesige Blumen und leuchtende Farben — üppig und romantisch',
       thumb:'<div style="flex:1;background:radial-gradient(circle at 25% 30%,#FF7AC8 0 22%,transparent 23%),radial-gradient(circle at 70% 25%,#FFB347 0 20%,transparent 21%),radial-gradient(circle at 55% 75%,#7B5CFF 0 26%,transparent 27%),radial-gradient(circle at 15% 80%,#3DDC97 0 18%,transparent 19%),#FFE6F7"></div>' },
-    { id:'computer-vision',name:'Computer Vision',
+    { id:'computer-vision',tags:['modern','bold'], name:'Computer Vision',
       plain:'Techy & futuristic', says:'Like a control screen: grids, boxes, scanner lines', plainDe:'Techy & futuristisch', saysDe:'Wie ein Kontrollbildschirm: Raster, Rahmen, Scanlinien',
       thumb:'<div style="flex:1;background:#0B1220;position:relative;background-image:linear-gradient(rgba(80,255,200,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(80,255,200,.12) 1px,transparent 1px);background-size:18px 18px"><i style="position:absolute;left:14%;top:20%;width:42%;height:44%;border:2px solid #50FFC8"></i><b style="position:absolute;left:14%;top:12%;font:700 9px monospace;color:#0B1220;background:#50FFC8;padding:1px 4px">person 0.97</b><i style="position:absolute;right:12%;bottom:16%;width:30%;height:30%;border:2px dashed #FF5C8A"></i></div>' },
-    { id:'neobrutal',name:'Neo-Brutalism',
+    { id:'neobrutal',tags:['bold','playful'], name:'Neo-Brutalism',
       plain:'Bold outlines & loud colors', says:'Thick black lines, flat bright colors, big confident blocks', plainDe:'Dicke Linien & laute Farben', saysDe:'Schwarze Konturen, flache grelle Farben, große Blöcke',
       thumb:'<div style="flex:1;background:#FFE14D;position:relative"><i style="position:absolute;left:10%;top:14%;width:56%;height:34%;background:#fff;border:3px solid #000;box-shadow:6px 6px 0 #000"></i><i style="position:absolute;left:14%;bottom:14%;width:36%;height:22%;background:#FF6B6B;border:3px solid #000;box-shadow:5px 5px 0 #000"></i></div>' },
-    { id:'aurora',   name:'Aurora / Glass',
+    { id:'aurora',   tags:['modern','fresh','premium'], name:'Aurora / Glass',
       plain:'Soft, glowing & glassy', says:'Blurry gradients and frosted glass — calm and modern', plainDe:'Weich, leuchtend & gläsern', saysDe:'Verlaufsfarben und Milchglas — ruhig und modern',
       thumb:'<div style="flex:1;background:linear-gradient(135deg,#7F7FD5,#86A8E7 45%,#91EAE4);position:relative"><i style="position:absolute;left:12%;top:18%;width:60%;height:44%;border-radius:18px;background:rgba(255,255,255,.35);border:1.5px solid rgba(255,255,255,.7)"></i></div>' },
-    { id:'minimal',  name:'Swiss Minimal',
+    { id:'minimal',  tags:['minimal','modern','fresh'], name:'Swiss Minimal',
       plain:'Super clean & simple', says:'Lots of white space, big clear text, nothing extra', plainDe:'Super clean & schlicht', saysDe:'Viel Weißraum, große klare Schrift, nichts Überflüssiges',
       thumb:'<div style="flex:1;background:#F7F7F4;position:relative"><b style="position:absolute;left:10%;top:14%;font:700 22px Arial,sans-serif;color:#111">Aa.</b><i style="position:absolute;left:10%;top:52%;width:50%;height:3px;background:#111"></i><i style="position:absolute;left:10%;top:62%;width:30%;height:3px;background:#E4572E"></i></div>' },
-    { id:'retro',    name:'Retro / Y2K',
+    { id:'retro',    tags:['playful','bold'], name:'Retro / Y2K',
       plain:'Retro 90s / 2000s fun', says:'Shiny stickers, stars, throwback energy', plainDe:'Retro 90er / 2000er', saysDe:'Glänzende Sticker, Sterne, Nostalgie',
       thumb:'<div style="flex:1;background:linear-gradient(#C3B1FF,#FFC2E2);position:relative"><i style="position:absolute;left:10%;top:16%;width:80%;height:16px;background:#2D1B69;border-radius:3px"></i><i style="position:absolute;left:14%;top:48%;width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,#9ab 45%,#456)"></i><i style="position:absolute;right:14%;top:44%;width:30%;height:30%;background:#FFE14D;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)"></i></div>' },
-    { id:'organic',  name:'Organic / Earthy',
+    { id:'organic',  tags:['rustic','cozy','fresh'], name:'Organic / Earthy',
       plain:'Natural, earthy & calm', says:'Warm earth tones, soft curves, handmade feeling', plainDe:'Natürlich, erdig & ruhig', saysDe:'Warme Erdtöne, weiche Kurven, Handgemachtes',
       thumb:'<div style="flex:1;background:#EDE3D0;position:relative"><i style="position:absolute;left:-8%;top:-10%;width:60%;height:70%;border-radius:0 0 80% 0;background:#B5A27A"></i><i style="position:absolute;right:10%;bottom:14%;width:46%;height:40%;border-radius:60% 40% 55% 45%;background:#6E8B5A"></i></div>' },
-    { id:'dark-lux', name:'Dark Luxe',
+    { id:'dark-lux', tags:['elegant','premium'], name:'Dark Luxe',
       plain:'Dark, elegant & premium', says:'Black and gold, fancy letters, evening-out vibes', plainDe:'Dunkel, elegant & edel', saysDe:'Schwarz und Gold, edle Schrift, Abend-Stimmung',
       thumb:'<div style="flex:1;background:#121212;position:relative"><b style="position:absolute;left:10%;top:16%;font:400 20px Georgia,serif;color:#D4AF37;letter-spacing:.1em">LUNA</b><i style="position:absolute;left:10%;top:46%;width:44%;height:2px;background:#D4AF37"></i><i style="position:absolute;right:10%;bottom:12%;width:36%;height:36%;border:1.5px solid #D4AF37"></i></div>' },
   ],
@@ -53,21 +54,53 @@ window.GP = {
     { id:'cormorant',name:'Cormorant Garamond', css:"'Cormorant Garamond'", feel:'refined & airy' },
     { id:'mono',     name:'Space Mono',         css:"'Space Mono'",         feel:'techy & quirky' },
   ],
-  moods: [
-    ['cozy','Cozy corners'],['bright','Bright & airy'],['food','Close-up food'],['people','People & laughter'],['neon','Night lights'],['craft','Handmade details']
-  ],
   plans: [
     { id:'starter',  name:'Starter',  tag:'One-page site',  items:['One-page website','Menu / info section','Contact & map','Mobile-friendly'] },
     { id:'standard', name:'Standard', tag:'Most popular',   items:['Up to 5 pages','Photo gallery','Reservation / contact form','Basic SEO','EN + DE'] },
     { id:'full',     name:'Full Care',tag:'Site + social',  items:['Everything in Standard','Social post templates','Monthly updates','Priority support'] },
   ],
-  refs: [
-    { id:'ref1', name:'Bonanza Coffee',  url:'bonanzacoffee.de',  why:'calm layout, great photos',          whyDe:'ruhiges Layout, tolle Fotos' },
-    { id:'ref2', name:'Father Carpenter',url:'fathercarpenter.com',why:'cozy, personal tone',               whyDe:'gemütlich, persönlicher Ton' },
-    { id:'ref3', name:'ORA Berlin',      url:'ora-berlin.de',     why:'bold type, strong identity',         whyDe:'mutige Typo, starke Identität' },
-    { id:'ref4', name:'The Barn',        url:'thebarn.de',        why:'clean shop, product-first',          whyDe:'klarer Shop, Produkt zuerst' },
-    { id:'ref5', name:'Roamers',         url:'roamers.cc',        why:'rustic charm, great mood photos',    whyDe:'rustikaler Charme, starke Fotos' },
+  // ---- "Picked for you" (step 2). EDIT THESE: they are your curated inspiration. ----
+  // tags = business types (cafe, restaurant, bar, bakery, retail) + vibe words (lowercase, from `vibes` above).
+  // Items whose tags match the client's answers are shown first with a "for you" sticker.
+  sites: [
+    { id:'s1', name:'Bonanza Coffee',  url:'bonanzacoffee.de',      tags:['cafe','retail','minimal','modern'],   why:'calm layout, great photos',       whyDe:'ruhiges Layout, tolle Fotos' },
+    { id:'s2', name:'Father Carpenter',url:'fathercarpenter.com',   tags:['cafe','restaurant','cozy','friendly'],why:'cozy, personal tone',             whyDe:'gemütlich, persönlicher Ton' },
+    { id:'s3', name:'ORA Berlin',      url:'ora-berlin.de',         tags:['restaurant','bar','bold','elegant'],  why:'bold type, strong identity',      whyDe:'mutige Typo, starke Identität' },
+    { id:'s4', name:'The Barn',        url:'thebarn.de',            tags:['cafe','retail','minimal','premium'],  why:'clean shop, product-first',       whyDe:'klarer Shop, Produkt zuerst' },
+    { id:'s5', name:'Roamers',         url:'roamers.cc',            tags:['cafe','restaurant','rustic','cozy'],  why:'rustic charm, great mood photos', whyDe:'rustikaler Charme, starke Fotos' },
+    { id:'s6', name:'Blue Bottle',     url:'bluebottlecoffee.com',  tags:['cafe','retail','minimal','premium','fresh'], why:'airy, lots of white space', whyDe:'luftig, viel Weißraum' },
+    { id:'s7', name:'Tartine',         url:'tartinebakery.com',     tags:['bakery','cafe','rustic','cozy'],      why:'warm, handmade bakery feel',      whyDe:'warm, handgemachtes Bäckerei-Gefühl' },
+    { id:'s8', name:'Death & Co',      url:'deathandcompany.com',   tags:['bar','elegant','premium'],            why:'dark, moody, evening vibe',       whyDe:'dunkel, edel, Abendstimmung' },
   ],
+  // Instagram accounts — check the handles and swap in your own favourites.
+  insta: [
+    { id:'i1', handle:'bluebottle',      tags:['cafe','minimal','fresh','premium'], why:'calm, consistent grid',     whyDe:'ruhiger, einheitlicher Feed' },
+    { id:'i2', handle:'tartinebakery',   tags:['bakery','cafe','rustic','cozy'],    why:'close-up bread & pastries', whyDe:'Brot & Gebäck ganz nah' },
+    { id:'i3', handle:'deathandcompany', tags:['bar','elegant','premium'],          why:'moody drinks photography',  whyDe:'stimmungsvolle Drink-Fotos' },
+    { id:'i4', handle:'thebarnberlin',   tags:['cafe','retail','minimal','modern'], why:'product-first, clean',      whyDe:'Produkt zuerst, klar' },
+    { id:'i5', handle:'fathercarpenter', tags:['cafe','restaurant','friendly','cozy'], why:'people & everyday moments', whyDe:'Menschen & Alltagsmomente' },
+  ],
+  // Photos (Unsplash). id = the part after "photo-" in an images.unsplash.com URL.
+  photos: [
+    { id:'p1',  u:'1495474472287-4d71bcdd2085', tags:['cafe','friendly','cozy'],          l:'Coffee with friends',  lDe:'Kaffee mit Freunden' },
+    { id:'p2',  u:'1509042239860-f550ce710b93', tags:['cafe','fresh','cozy'],             l:'Green & latte art',    lDe:'Grün & Latte Art' },
+    { id:'p3',  u:'1554118811-1e0d58224f24',    tags:['cafe','modern','fresh','minimal'], l:'Bright & airy',        lDe:'Hell & luftig' },
+    { id:'p4',  u:'1501339847302-ac426a4a7cbb', tags:['cafe','bar','bold','modern'],      l:'Big sign energy',      lDe:'Großes Leuchtschild' },
+    { id:'p5',  u:'1453614512568-c4024d13c247', tags:['cafe','minimal','friendly'],       l:'Clean coffee bar',     lDe:'Klare Kaffeebar' },
+    { id:'p6',  u:'1517248135467-4c7edcad34c4', tags:['restaurant','bar','elegant','modern'], l:'Dark & stylish',   lDe:'Dunkel & stylish' },
+    { id:'p7',  u:'1414235077428-338989a2e8c0', tags:['restaurant','elegant','premium'],  l:'Fine plates',          lDe:'Edle Teller' },
+    { id:'p8',  u:'1509440159596-0249088772ff', tags:['bakery','rustic'],                 l:'Fresh bread',          lDe:'Frisches Brot' },
+    { id:'p9',  u:'1555396273-367ea4eb4db5',    tags:['cafe','restaurant','modern'],      l:'Industrial hall',      lDe:'Industrie-Halle' },
+    { id:'p10', u:'1514933651103-005eec06c04b', tags:['bar','cozy','rustic'],             l:'Warm bar counter',     lDe:'Warme Bar-Theke' },
+    { id:'p11', u:'1470337458703-46ad1756a187', tags:['bar','elegant','premium'],         l:'Cocktail close-up',    lDe:'Cocktail ganz nah' },
+    { id:'p12', u:'1504674900247-0877df9cc836', tags:['restaurant','fresh','playful'],    l:'Colorful food',        lDe:'Buntes Essen' },
+    { id:'p13', u:'1497935586351-b67a49e012bf', tags:['cafe','retail','rustic'],          l:'Handmade details',     lDe:'Handgemachte Details' },
+    { id:'p14', u:'1445116572660-236099ec97a0', tags:['cafe','cozy','friendly'],          l:'Window seat',          lDe:'Fensterplatz' },
+    { id:'p15', u:'1559925393-8be0ec4767c8',    tags:['cafe','restaurant','friendly','elegant'], l:'Street terrace', lDe:'Straßenterrasse' },
+    { id:'p16', u:'1511920170033-f8396924c348', tags:['cafe','retail','modern','minimal'],l:'Coffee from above',    lDe:'Kaffee von oben' },
+  ],
+  photoUrl: (u, w) => `https://images.unsplash.com/photo-${u}?w=${w || 600}&h=${w || 600}&q=70&auto=format&fit=crop`,
+  shotUrl: (url) => `https://s.wordpress.com/mshots/v1/${encodeURIComponent('https://' + url)}?w=800&h=600`,
   // text-only choices — no pictures
   services: [
     ['website','Website','Website'],['logo','Logo','Logo'],['animation','Animation / motion','Animation / Motion'],
@@ -77,3 +110,4 @@ window.GP = {
   ],
   byId(list, id){ return (list.find(x => x.id === id) || {}); },
 };
+if (typeof module !== 'undefined') module.exports = globalThis.GP || window.GP;

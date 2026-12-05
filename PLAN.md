@@ -1,5 +1,15 @@
 # Gubly Client Portal — Build Plan
 
+> **Update (Dec 2026): no admin panel.** The client flow is `customer.html`:
+> 1. About you (questions) → 2. Ideas we picked for you (♥ looks, websites, Instagram, photos) → 3. Their moodboard (everything they ♥'d + add their own, optional) → 4. Package → Send.
+> On Send, `api/submit.js` emails you the brief (Resend) and/or sends it to Telegram. Nothing is stored online.
+> Set in Vercel → Settings → Environment Variables (one channel is enough):
+> - Email: `RESEND_API_KEY`, `REPORT_EMAIL` (optional `REPORT_FROM`, needs a verified domain in Resend; without it Resend only delivers to your own Resend account email)
+> - Telegram: `TELEGRAM_BOT_TOKEN` (from @BotFather), `TELEGRAM_CHAT_ID`
+> Curated ideas (websites, Instagram handles, photos, tags) live in `portal-data.js` — edit them there.
+> On localhost / opened from disk, Send opens the report in a new tab instead of sending it.
+
+
 A client-facing portal, separate from the main gubly site but using the exact same "Sugar Pop" design system. One codebase, three surfaces, connected by a per-client link.
 
 ---

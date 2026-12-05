@@ -81,3 +81,63 @@ textarea.in{resize:vertical;min-height:84px}
 
 .xbtn{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line2);background:var(--card);font-size:12px;z-index:2}
 .bar .btn{white-space:nowrap}.bar .dots small{display:none}
+
+/* ---------- v2: hearts, picks, moodboard ---------- */
+.intro{background:var(--c2);border-radius:34px;padding:26px 28px;margin-bottom:8px}
+.intro h2{margin:0 0 6px}.intro p{margin:0;font-weight:600}
+.ctx{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.ctx span{background:var(--card);border-radius:999px;padding:5px 12px;font:600 13px "Fredoka",sans-serif}
+.lov{position:relative}
+.heart{position:absolute;top:10px;right:10px;z-index:3;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line2);background:var(--card);font-size:20px;line-height:1;color:rgba(36,31,21,.35);display:grid;place-items:center;transition:transform .15s,background .15s;box-shadow:0 3px 10px rgba(36,31,21,.12)}
+.heart:hover{transform:scale(1.08)}
+.lov.loved .heart{background:var(--c3);border-color:var(--c3);color:#fff;animation:pop .3s}
+.lov.loved{box-shadow:0 0 0 3px var(--c3)}
+.for{position:absolute;top:12px;left:12px;z-index:3;background:var(--pine);color:var(--cream);font:600 11px "Fredoka",sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:999px;transform:rotate(-3deg)}
+.tcard{background:var(--card);border:1.5px solid var(--line);border-radius:26px;overflow:hidden;display:flex;flex-direction:column}
+.tcard .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px}
+.tcard h3{margin:0;font-size:19px;text-transform:uppercase;font-weight:600}
+.tcard p{margin:0;font-size:14px;color:rgba(36,31,21,.7)}
+.tcard .open{font:600 13px "Fredoka",sans-serif;color:var(--pine);text-decoration:none}
+.why{display:none}.lov.loved .why{display:block}
+.why input{width:100%;border-radius:14px;border:1.5px solid var(--line2);background:var(--paper);padding:9px 12px;font-size:14px}
+.shot{aspect-ratio:4/3;background:var(--paper);position:relative;overflow:hidden;display:grid;place-items:center;font:600 22px "Fredoka",sans-serif;color:rgba(36,31,21,.35);text-transform:uppercase;text-align:center;padding:10px}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.ig{aspect-ratio:4/3;display:grid;place-items:center;background:linear-gradient(135deg,#FEDA75,#FA7E1E 30%,#D62976 60%,#962FBF 85%,#4F5BD5);color:#fff;font:600 20px "Fredoka",sans-serif;padding:10px;text-align:center;word-break:break-all}
+.ig small{display:block;font-size:12px;opacity:.85;letter-spacing:.08em;text-transform:uppercase}
+.photos{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.ph{aspect-ratio:1;border-radius:22px;overflow:hidden;cursor:pointer;border:0;padding:0;background:var(--paper)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.ph:hover img{transform:scale(1.04)}
+.ph .cap{position:absolute;left:8px;bottom:8px;background:rgba(255,253,244,.92);border-radius:999px;padding:3px 10px;font:600 12px "Fredoka",sans-serif}
+.ph .heart{width:38px;height:38px;font-size:17px;pointer-events:none}
+.board{columns:3 220px;column-gap:14px}
+.bi{break-inside:avoid;margin:0 0 14px;background:var(--card);border:1.5px solid var(--line);border-radius:22px;overflow:hidden;position:relative}
+.bi img{width:100%;display:block}
+.bi .lab{padding:8px 12px;font:600 13px "Fredoka",sans-serif}
+.bi .xbtn{top:8px;right:8px;background:rgba(255,253,244,.95)}
+.bi:nth-child(3n+1){transform:rotate(-.6deg)}.bi:nth-child(3n+2){transform:rotate(.5deg)}
+.empty{border:2px dashed var(--line2);border-radius:26px;padding:28px;text-align:center;color:rgba(36,31,21,.6);font-weight:600}
+.opt{display:inline-block;background:var(--c4);border-radius:999px;padding:3px 10px;font:600 12px "Fredoka",sans-serif;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;margin-left:8px}
+.steps button{font:600 13px "Fredoka",sans-serif;padding:7px 16px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink)}
+.steps button.on{background:var(--c1);border-color:var(--c1)}.steps button.done{background:var(--pine);color:var(--cream);border-color:var(--pine)}
+.steps button:disabled{cursor:default}
+.done-hero{background:var(--c4);border-radius:40px;padding:40px 28px;text-align:center}
+.done-hero img{width:150px;animation:floaty 5s ease infinite}
+.done-hero ol{text-align:left;max-width:440px;margin:18px auto;font-weight:600}
+.cnt{background:var(--c3);color:#fff;border-radius:999px;padding:2px 9px;font-size:13px;margin-left:8px}
+.grid.tc{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+@media(max-width:640px){
+  .grid.tc{grid-template-columns:1fr 1fr;gap:10px}
+  .tcard{border-radius:20px}.tcard .body{padding:10px 11px 12px}.tcard h3{font-size:15px}.tcard p{font-size:12.5px}
+  .tcard .open{font-size:12px;word-break:break-all}
+  .heart{width:36px;height:36px;font-size:16px;top:7px;right:7px}
+  .for{font-size:10px;top:8px;left:8px;padding:3px 8px}
+  .ig{font-size:15px}.shot{font-size:15px}
+  .photos{grid-template-columns:1fr 1fr;gap:10px}
+  .grid:not(.tc){grid-template-columns:1fr 1fr;gap:10px}.pick{padding:12px;border-radius:22px}.pick h3{font-size:15px}.spec{font-size:24px}
+  .board{columns:2;column-gap:10px}.bi{margin-bottom:10px}
+}
+@media(max-width:480px){
+  .bar>div{padding:8px 8px 8px 16px;gap:8px}
+  .dots .sn{display:none}
+  .bar .btn{padding:12px 18px;font-size:15px}
+}
