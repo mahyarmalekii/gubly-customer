@@ -2,5 +2,6 @@
   "name": "gubly-customer",
   "private": true,
   "version": "1.0.0",
+  "engines": { "node": ">=18" },
   "dependencies": { "@vercel/blob": "^1.0.0" }
 }
