@@ -1,5 +1,5 @@
 // Builds the one-page report you receive when a client presses "Send".
-// Used by api/submit.js (email) and by customer.html on localhost (preview in a new tab).
+// Used by api/submit.js (email summary) and api/brief.js (the full brief page) and by customer.html on localhost (preview in a new tab).
 (function (root) {
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '');

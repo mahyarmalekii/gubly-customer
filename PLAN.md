@@ -2,8 +2,8 @@
 
 > **Update (Dec 2026): no admin panel.** The client flow is `customer.html`:
 > 1. About you (questions) → 2. Your inspiration (the client adds websites, Instagram accounts, photos; optional style/colour/font picks) → 3. Moodboard (a real board: drag, resize, sticky notes, links) → 4. Your plan → Send.
-> On Send, `api/submit.js` emails you the brief with a picture of their board (via Resend). Nothing is stored online.
-> Set in Vercel → Settings → Environment Variables: `RESEND_API_KEY`, `REPORT_EMAIL` (optional `REPORT_FROM`, needs a verified domain in Resend; without it Resend only delivers to your own Resend account email).
+> On Send, the full brief (answers, photos, a picture of their board) is saved in Vercel Blob under an unguessable link, and you get an email (via Web3Forms) with a short summary + that link (`api/brief?k=…`).
+> Set in Vercel → Settings → Environment Variables: `WEB3FORMS_KEY` (free: enter your email on web3forms.com, the key arrives by mail). `BLOB_READ_WRITE_TOKEN` is already connected.
 > On localhost / opened from disk, Send opens the report in a new tab instead of sending it.
 
 

@@ -1,50 +1,28 @@
+const crypto = require('crypto');
+const { put } = require('@vercel/blob');
 const GP = require('../portal-data.js');
 const { build } = require('../report.js');
-const { body, parseDataUrl } = require('./_lib');
+const { body } = require('./_lib');
 
-// The client presses "Send" -> you get the brief by email (via Resend), with a picture of their moodboard.
-// No database, no panel. Set in Vercel → Project → Settings → Environment Variables:
-//   RESEND_API_KEY, REPORT_EMAIL (where you want it), optional REPORT_FROM
-const E = process.env;
-
-async function sendEmail(d) {
-  const attachments = [];
-  const ext = (t) => (t.split('/')[1] || 'png').replace('svg+xml', 'svg').replace('jpeg', 'jpg');
-  const r = build(d, GP, {
-    img: (src, name) => {
-      const p = parseDataUrl(src);
-      if (!p) return src;
-      const cid = name + '@gubly';
-      attachments.push({ filename: `${name}.${ext(p.type)}`, content: p.b64, content_type: p.type, content_id: cid });
-      return 'cid:' + cid;
-    },
-  });
-  const reach = String(d.reach || '').trim();
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${E.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: E.REPORT_FROM || 'Gubly <onboarding@resend.dev>',
-      to: E.REPORT_EMAIL.split(',').map((s) => s.trim()),
-      ...(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reach) ? { reply_to: reach } : {}),
-      subject: r.subject, html: r.html, text: r.text, attachments,
-    }),
-  });
-  if (!res.ok) throw new Error('email ' + res.status + ' ' + (await res.text()).slice(0, 200));
-}
-
+// The client presses "Send":
+// 1. the full brief (answers, photos, picture of their moodboard) is saved privately-by-link in Vercel Blob
+// 2. we return a link to it + your Web3Forms key, and the page emails you a short summary with that link.
+// Needs in Vercel → Settings → Environment Variables: WEB3FORMS_KEY (free, from web3forms.com — no account).
+// BLOB_READ_WRITE_TOKEN is already there (Vercel Blob store connected to this project).
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const d = await body(req);
   if (!d || typeof d.name !== 'string' || !d.name.trim()) return res.status(400).json({ error: 'bad request' });
+  if (!process.env.WEB3FORMS_KEY) return res.status(500).json({ error: 'WEB3FORMS_KEY is not set' });
   d.submittedAt = Date.now();
-
-  if (!E.RESEND_API_KEY || !E.REPORT_EMAIL) return res.status(500).json({ error: 'Email not set up (RESEND_API_KEY + REPORT_EMAIL)' });
+  const key = crypto.randomBytes(16).toString('hex'); // unguessable — the link is the only way in
   try {
-    await sendEmail(d);
-    res.status(200).json({ ok: true });
+    await put(`briefs/${key}.json`, JSON.stringify(d), { access: 'public', addRandomSuffix: false, contentType: 'application/json' });
   } catch (e) {
     console.error(e);
-    res.status(502).json({ error: 'could not deliver the brief' });
+    return res.status(500).json({ error: 'storage error' });
   }
+  const origin = `https://${req.headers['x-forwarded-host'] || req.headers.host}`;
+  const r = build(d, GP);
+  res.status(200).json({ ok: true, link: `${origin}/api/brief?k=${key}`, subject: r.subject, text: r.text, accessKey: process.env.WEB3FORMS_KEY });
 };

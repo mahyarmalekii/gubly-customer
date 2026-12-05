@@ -4,9 +4,4 @@ const body = async (req) => {
   for await (const c of req) chunks.push(c);
   try { return JSON.parse(Buffer.concat(chunks).toString() || '{}'); } catch (e) { return {}; }
 };
-// "data:image/png;base64,AAAA" -> { type, b64 }
-const parseDataUrl = (u) => {
-  const m = /^data:([\w/+.-]+);base64,(.+)$/.exec(String(u || ''));
-  return m ? { type: m[1], b64: m[2] } : null;
-};
-module.exports = { body, parseDataUrl };
+module.exports = { body };
