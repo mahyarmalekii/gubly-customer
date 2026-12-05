@@ -17,87 +17,90 @@
 <div class="bar" id="bar"></div>
 <script src="portal-data.js"></script>
 <script src="report.js"></script>
+<script src="board.js"></script>
 <script>
-// Flow: 1 About you (questions) → 2 Ideas we picked for you (♥) → 3 Your moodboard (+ add your own, optional) → 4 Package → Send.
-// Send = one POST to /api/submit, which emails / Telegrams the brief to you. Nothing else is stored online.
+// Flow: 1 About you (questions) → 2 Your inspiration (THEY add websites, Instagram, photos) → 3 Moodboard (a real board: drag, resize, notes) → 4 Your plan → Send.
+// Send = one POST to /api/submit, which emails you the brief with a picture of their board. Nothing else is stored online.
 const P = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1', ''].includes(location.hostname);
 const slugify = s => (s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const ID = P.get('c') || slugify(P.get('name')) || 'guest';
-const DKEY = 'gubly_v2_' + ID;
+const DKEY = 'gubly_v3_' + ID;
 const MASCOT = { cafe:'cup', bakery:'cake', bar:'cheers', restaurant:'chef', retail:'vip' };
+const MOBILE = () => innerWidth < 640;
 
 const T = {
- en:{hi:'Hi',hero:'Let\'s build your',vibe:'vibe',heroP:'Answer a few questions, heart the ideas we picked for you, choose a package. About 4 minutes — everything saves as you go.',
-  s1:'About you',s2:'Ideas for you',s3:'Your moodboard',s4:'Your package',
+ en:{hi:'Hi',hero:'Let\'s build your',vibe:'vibe',heroP:'Answer a few questions, show us what you love, make your moodboard, choose a plan. About 5 minutes — everything saves as you go.',
+  s1:'About you',s2:'Your inspiration',s3:'Moodboard',s4:'Your plan',
   q_name:'Business name',q_contact:'Your name',q_reach:'Email or WhatsApp number',q_reachH:'so we can send you the first ideas',q_type:'What kind of place is it?',
   q_what:'What do you offer?',q_whatH:'e.g. specialty coffee, brunch, fresh bread…',q_who:'Who are your guests / customers?',
   q_vibe:'Pick up to 3 words for your vibe',q_goals:'What should your website do?',q_site:'Your current website or Instagram',q_siteH:'if you have one — link or @handle',
   q_logo:'Your logo',logoDrop:'Tap to upload your logo (PNG, JPG, SVG)',logoNone:'I don\'t have a logo yet',logoRm:'Remove',
   q_colors:'Your brand colors',colorsH:'Tap a circle to choose. Add up to 5.',colorsNone:'No brand colors yet — help me choose',addColor:'+ color',
   q_more:'Anything else we should know?',opt:'optional',
-  i_title:'Picked for',i_sub:'Based on your answers, here are looks, websites, Instagram accounts and photos we think fit you. Tap ♥ on anything you like — skip the rest. No wrong answers.',
-  forYou:'for you',open:'Open ↗',why:'What do you like about it? (optional)',
-  h_looks:'Looks',h_looksS:'Which style feels like you?',h_sites:'Websites',h_sitesS:'Open them if you like — then ♥ the ones that feel right.',
-  h_ig:'Instagram',h_igS:'Feeds with a mood we like for you.',h_ph:'Photos',h_phS:'Tap every photo with the right feeling.',
+  i_title:'Show us what you love',i_sub:'Websites, Instagram accounts and photos you like — from anywhere, doesn\'t have to be your industry. Everything lands on your moodboard in the next step.',
+  h_sites:'Websites you like',h_sitesS:'Paste the link of any website you like the look of.',siteH:'e.g. bluebottlecoffee.com',
+  h_ig:'Instagram accounts you like',h_igS:'A handle or a link — accounts whose feed has the right feeling.',igH:'@account or instagram.com/…',
+  h_ph:'Photos you love',h_phS:'Upload from your phone — screenshots from Instagram or Pinterest work great. Up to 10.',phAdd:'+ Add photos',
+  add:'Add',open:'Open ↗',why:'What do you like about it? (optional)',
+  h_looks:'Which style feels like you?',h_looksS:'Tap ♥ on the ones you like.',
   h_pal:'Colors',h_palS:'You don\'t have brand colors yet — pick the palette that feels most like you.',h_font:'Fonts',h_fontS:'How should your name look?',yours:'your pick',
-  b_title:'Your moodboard',b_sub:'Everything you ♥\'d is pinned here. Want to add something of your own? Totally optional — you can also just continue.',
-  b_empty:'Nothing pinned yet. Go back and ♥ a few ideas, or add your own below.',b_add:'Add your own',b_addS:'A link, an Instagram post, a video or a photo from your phone.',
-  k_link:'🔗 Link',k_photo:'📷 Photo',k_video:'▶ Video',exTitle:'Title (optional)',exUrl:'https://…',exAdd:'Pin it ✓',exPhoto:'Choose photos',
-  b_note:'Anything about your board?',b_skip:'Nothing to add →',b_ok:'Looks good →',
-  sv_title:'What do you need from us?',sv_sub:'Tick everything you want.',sv_other:'Something else?',
-  p_title:'Choose your package',p_sub:'Pick the one that fits. We\'ll confirm details with you personally.',p_note:'Notes about the package (optional)',
+  i_empty:'Add at least one website, Instagram account or photo — or tap Next to skip.',
+  b_title:'Your moodboard',b_sub:'Everything you added is pinned here. Drag things around, make them bigger or smaller, add notes — make it yours. Or just continue.',
+  b_note:'+ Note',b_photo:'+ Photo',b_link:'+ Link',b_tidy:'Tidy up',b_hint:'Drag to move · corner to resize',b_empty:'Your board is empty — go back and add websites, Instagram accounts or photos, or start with a note.',
+  linkAsk:'Paste a link (website, Instagram post, video…)',
+  p_title:'Choose your plan',p_sub:'Pick the one that fits. We\'ll confirm details with you personally.',p_note:'Notes about the plan (optional)',review:'Quick check',
   next:'Next →',back:'←',send:'Send to Mahyar ✓',sending:'Sending…',
-  need:'Please add your business name.',needReach:'Please add an email or WhatsApp number so we can reply.',needPlan:'Please choose a package.',needSv:'Please tick at least one thing you need.',
+  need:'Please add your business name.',needReach:'Please add an email or WhatsApp number so we can reply.',needPlan:'Please choose a plan.',
   tooBig:'Too many / too large photos — please remove a few.',sendErr:'Could not send — please try again in a moment.',
-  thanks:'Danke!',thanksP:'Your brief is on its way to Mahyar.',next1:'We look at your board and answers.',next2:'You get first ideas within 2 working days',next3:'We fine-tune together — no surprises.',edit:'Change something',
-  pinned:'pinned',localWarn:'Test mode — Send opens the report here instead of emailing it.'},
- de:{hi:'Hallo',hero:'Bauen wir deinen',vibe:'Vibe',heroP:'Beantworte ein paar Fragen, gib den Ideen, die wir für dich ausgesucht haben, ein Herz und wähle ein Paket. Ca. 4 Minuten — alles wird automatisch gespeichert.',
-  s1:'Über dich',s2:'Ideen für dich',s3:'Dein Moodboard',s4:'Dein Paket',
+  thanks:'Danke!',thanksP:'Your brief and moodboard are on their way to Mahyar.',next1:'We look at your board and answers.',next2:'You get first ideas within 2 working days',next3:'We fine-tune together — no surprises.',edit:'Change something',
+  localWarn:'Test mode — Send opens the report here instead of emailing it.'},
+ de:{hi:'Hallo',hero:'Bauen wir deinen',vibe:'Vibe',heroP:'Beantworte ein paar Fragen, zeig uns, was du liebst, gestalte dein Moodboard und wähle einen Plan. Ca. 5 Minuten — alles wird automatisch gespeichert.',
+  s1:'Über dich',s2:'Deine Inspiration',s3:'Moodboard',s4:'Dein Plan',
   q_name:'Name deines Betriebs',q_contact:'Dein Name',q_reach:'E-Mail oder WhatsApp-Nummer',q_reachH:'damit wir dir die ersten Ideen schicken können',q_type:'Was für ein Ort ist es?',
   q_what:'Was bietest du an?',q_whatH:'z. B. Specialty Coffee, Brunch, frisches Brot…',q_who:'Wer sind deine Gäste / Kunden?',
   q_vibe:'Bis zu 3 Wörter für deinen Vibe',q_goals:'Was soll deine Website können?',q_site:'Deine aktuelle Website oder Instagram',q_siteH:'falls vorhanden — Link oder @handle',
   q_logo:'Dein Logo',logoDrop:'Tippen zum Hochladen (PNG, JPG, SVG)',logoNone:'Ich habe noch kein Logo',logoRm:'Entfernen',
   q_colors:'Deine Markenfarben',colorsH:'Kreis antippen zum Wählen. Bis zu 5.',colorsNone:'Noch keine Markenfarben — hilf mir beim Wählen',addColor:'+ Farbe',
   q_more:'Gibt es noch etwas, das wir wissen sollten?',opt:'optional',
-  i_title:'Ausgesucht für',i_sub:'Passend zu deinen Antworten: Looks, Websites, Instagram-Accounts und Fotos, die zu dir passen könnten. Tippe ♥ bei allem, was dir gefällt — den Rest einfach überspringen.',
-  forYou:'für dich',open:'Öffnen ↗',why:'Was gefällt dir daran? (optional)',
-  h_looks:'Looks',h_looksS:'Welcher Stil fühlt sich nach dir an?',h_sites:'Websites',h_sitesS:'Schau sie dir gern an — und gib denen ein ♥, die sich richtig anfühlen.',
-  h_ig:'Instagram',h_igS:'Feeds mit einer Stimmung, die zu dir passen könnte.',h_ph:'Fotos',h_phS:'Tippe jedes Foto mit dem richtigen Gefühl an.',
+  i_title:'Zeig uns, was du liebst',i_sub:'Websites, Instagram-Accounts und Fotos, die dir gefallen — von überall, muss nicht deine Branche sein. Alles landet im nächsten Schritt auf deinem Moodboard.',
+  h_sites:'Websites, die dir gefallen',h_sitesS:'Füge den Link einer Website ein, deren Look dir gefällt.',siteH:'z. B. bluebottlecoffee.com',
+  h_ig:'Instagram-Accounts, die dir gefallen',h_igS:'Ein Handle oder Link — Accounts, deren Feed sich richtig anfühlt.',igH:'@account oder instagram.com/…',
+  h_ph:'Fotos, die du liebst',h_phS:'Vom Handy hochladen — Screenshots von Instagram oder Pinterest sind perfekt. Bis zu 10.',phAdd:'+ Fotos hinzufügen',
+  add:'Hinzufügen',open:'Öffnen ↗',why:'Was gefällt dir daran? (optional)',
+  h_looks:'Welcher Stil fühlt sich nach dir an?',h_looksS:'Tippe ♥ bei denen, die dir gefallen.',
   h_pal:'Farben',h_palS:'Du hast noch keine Markenfarben — wähle die Palette, die am meisten nach dir aussieht.',h_font:'Schriften',h_fontS:'Wie soll dein Name aussehen?',yours:'deine Wahl',
-  b_title:'Dein Moodboard',b_sub:'Alles mit ♥ ist hier angepinnt. Möchtest du noch etwas Eigenes hinzufügen? Ganz optional — du kannst auch einfach weiter.',
-  b_empty:'Noch nichts angepinnt. Geh zurück und gib ein paar Ideen ein ♥ — oder füge unten Eigenes hinzu.',b_add:'Eigenes hinzufügen',b_addS:'Ein Link, ein Instagram-Post, ein Video oder ein Foto vom Handy.',
-  k_link:'🔗 Link',k_photo:'📷 Foto',k_video:'▶ Video',exTitle:'Titel (optional)',exUrl:'https://…',exAdd:'Anpinnen ✓',exPhoto:'Fotos wählen',
-  b_note:'Noch etwas zu deinem Board?',b_skip:'Nichts hinzuzufügen →',b_ok:'Passt so →',
-  sv_title:'Was brauchst du von uns?',sv_sub:'Hake alles an, was du möchtest.',sv_other:'Noch etwas?',
-  p_title:'Wähle dein Paket',p_sub:'Such das passende aus. Details klären wir persönlich.',p_note:'Anmerkungen zum Paket (optional)',
+  i_empty:'Füge mindestens eine Website, einen Instagram-Account oder ein Foto hinzu — oder tippe auf Weiter.',
+  b_title:'Dein Moodboard',b_sub:'Alles, was du hinzugefügt hast, ist hier angepinnt. Verschiebe Dinge, mach sie größer oder kleiner, füge Notizen hinzu — mach es zu deinem. Oder einfach weiter.',
+  b_note:'+ Notiz',b_photo:'+ Foto',b_link:'+ Link',b_tidy:'Aufräumen',b_hint:'Ziehen zum Verschieben · Ecke zum Vergrößern',b_empty:'Dein Board ist leer — geh zurück und füge Websites, Instagram-Accounts oder Fotos hinzu, oder starte mit einer Notiz.',
+  linkAsk:'Füge einen Link ein (Website, Instagram-Post, Video…)',
+  p_title:'Wähle deinen Plan',p_sub:'Such den passenden aus. Details klären wir persönlich.',p_note:'Anmerkungen zum Plan (optional)',review:'Kurzer Check',
   next:'Weiter →',back:'←',send:'An Mahyar senden ✓',sending:'Sende…',
-  need:'Bitte gib den Namen deines Betriebs ein.',needReach:'Bitte gib eine E-Mail oder WhatsApp-Nummer an, damit wir antworten können.',needPlan:'Bitte wähle ein Paket.',needSv:'Bitte wähle mindestens eine Sache aus.',
+  need:'Bitte gib den Namen deines Betriebs ein.',needReach:'Bitte gib eine E-Mail oder WhatsApp-Nummer an, damit wir antworten können.',needPlan:'Bitte wähle einen Plan.',
   tooBig:'Zu viele / zu große Fotos — bitte entferne ein paar.',sendErr:'Senden hat nicht geklappt — bitte gleich nochmal versuchen.',
-  thanks:'Danke!',thanksP:'Dein Brief ist auf dem Weg zu Mahyar.',next1:'Wir schauen uns dein Board und deine Antworten an.',next2:'Du bekommst erste Ideen innerhalb von 2 Werktagen',next3:'Wir feilen gemeinsam weiter — ohne Überraschungen.',edit:'Etwas ändern',
-  pinned:'angepinnt',localWarn:'Testmodus — Senden öffnet den Bericht hier, statt ihn zu mailen.'}
+  thanks:'Danke!',thanksP:'Dein Brief und dein Moodboard sind auf dem Weg zu Mahyar.',next1:'Wir schauen uns dein Board und deine Antworten an.',next2:'Du bekommst erste Ideen innerhalb von 2 Werktagen',next3:'Wir feilen gemeinsam weiter — ohne Überraschungen.',edit:'Etwas ändern',
+  localWarn:'Testmodus — Senden öffnet den Bericht hier, statt ihn zu mailen.'}
 };
 
 const blank = {
   step:0, lang:P.get('lang')==='de'?'de':'en', done:false,
   name:P.get('name')||'', contact:P.get('contact')||'', reach:'', type:GP.types.some(x=>x[0]===P.get('type'))?P.get('type'):'cafe',
   what:'', who:'', vibe:[], goals:[], site:'', logo:null, noLogo:false, colors:[], noColors:false, more:'',
-  love:{}, notes:{}, palette:null, font:null, own:[], boardNote:'',
-  services:[], servicesOther:'', plan:null, planNote:''
+  sites:[], igs:[], photos:[], love:{}, palette:null, font:null, board:[],
+  plan:null, planNote:''
 };
 let S = Object.assign({}, blank, (()=>{ try{ return JSON.parse(localStorage.getItem(DKEY))||{}; }catch(e){ return {}; } })());
 const t = k => T[S.lang][k] ?? k;
 const de = () => S.lang==='de';
 const esc = GublyReport.esc;
+const uid = () => Math.random().toString(36).slice(2,9);
 function persist(){ try{ localStorage.setItem(DKEY, JSON.stringify(S)); }catch(e){ /* photos too big for local draft — the page still works */ } }
 const set = (o, render=false) => { Object.assign(S,o); persist(); if(render) draw(); };
 const toggle = (arr, v, max) => { const a = arr.includes(v) ? arr.filter(x=>x!==v) : arr.concat(v); return max && a.length>max ? a.slice(1) : a; };
-function toast(m){ document.querySelectorAll('.toast').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='toast'; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),1600); }
-
-// ---------- "picked for you": items whose tags match the answers come first ----------
-const score = it => { const tg = it.tags||[]; return (tg.includes(S.type)?2:0) + S.vibe.filter(v=>tg.includes(v.toLowerCase())).length; };
-const ranked = list => list.map((x,i)=>[x,score(x),i]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(([x,s])=>({...x, _for: S.vibe.length ? s>=3 || (s>=1 && !(x.tags||[]).some(g=>GP.types.some(y=>y[0]===g))) : s>=2}));
-const lovedCount = () => Object.values(S.love).filter(Boolean).length + (S.palette?1:0) + (S.font?1:0) + S.own.length;
+function toast(m){ document.querySelectorAll('.toast').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='toast'; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),1800); }
+const host = GublyBoard.host;
+const normUrl = u => { u=String(u||'').trim(); if(!u) return ''; if(!/^https?:\/\//i.test(u)) u='https://'+u; try{ const x=new URL(u); return x.hostname.includes('.') ? x.href : ''; }catch(e){ return ''; } };
+const normIg = v => { v=String(v||'').trim(); const m=v.match(/instagram\.com\/([\w.]+)/i); v=(m?m[1]:v).replace(/^@/,'').replace(/[^\w.]/g,''); return v.slice(0,30); };
 
 // ---------- images ----------
 function downscale(file, max, cb){
@@ -111,23 +114,19 @@ function readLogo(file){
   if(file.type==='image/svg+xml'){ if(file.size>200000) return toast('SVG too large (max 200 KB)'); const r=new FileReader(); r.onload=()=>done(r.result); r.readAsDataURL(file); return; }
   downscale(file,700,c=>{ let u=c.toDataURL('image/png'); if(u.length>300000) u=c.toDataURL('image/webp',.85); done(u); });
 }
-function addPhotos(files){
+function addPhotos(files, after){
   [...files].forEach(f=>{
-    if(S.own.filter(e=>e.kind==='photo').length>=8) return toast('8 photos max');
-    downscale(f,900,c=>set({own:S.own.concat({id:'o'+Date.now()+Math.random().toString(36).slice(2,5),kind:'photo',title:ADD.title,img:c.toDataURL('image/jpeg',.75)})},true));
+    if(S.photos.length>=10) return toast('10 photos max');
+    downscale(f,900,c=>{ set({photos:S.photos.concat({id:uid(),img:c.toDataURL('image/jpeg',.75)})}); after(); });
   });
 }
-let ADD = {kind:'link', title:'', url:''};
-const ytEmbed = u => { const m=String(u).match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{6,})/); return m?'https://www.youtube.com/embed/'+m[1]:null; };
 
 // ---------- shared bits ----------
-const heart = key => `<button class="heart" data-love="${key}" aria-label="like">♥</button>`;
-const forTag = it => it._for ? `<span class="for">★ ${t('forYou')}</span>` : '';
-const isLoved = key => !!S.love[key];
 function stepsBar(){
   return `<div class="steps">${['s1','s2','s3','s4'].map((k,i)=>`<button data-go="${i}" class="${i===S.step?'on':i<S.step?'done':''}" ${i<S.step?'':'disabled'}>${i<S.step?'✓ ':(i+1)+'. '}${t(k)}</button>`).join('')}</div>`;
 }
 const sec = (title, sub, inner, extra='') => `<div class="sec"><h2>${title}${extra}</h2><p class="sub">${sub}</p>${inner}</div>`;
+const o = () => `<span class="opt">${t('opt')}</span>`;
 
 // ---------- 1 · About you ----------
 function viewAbout(){
@@ -136,7 +135,6 @@ function viewAbout(){
   const g = GP.goals.map(([id,en])=>`<button class="chip ${S.goals.includes(id)?'on':''}" data-goal="${id}">${de()?GP.goalsDe[id]:en}</button>`).join('');
   const v = GP.vibes.map(x=>`<button class="chip ${S.vibe.includes(x)?'on':''}" data-vibe="${x}">${x}</button>`).join('');
   const cols = S.colors.map((c,i)=>`<div class="cpick" style="background:${c}"><input type="color" value="${c}" data-ci="${i}"><button data-cx="${i}" title="remove">✕</button></div>`).join('');
-  const o = `<span class="opt">${t('opt')}</span>`;
   return `<div class="hero"><span class="sticker">${t('hi')} ${esc(S.contact||S.name||'')} 👋</span><h1>${t('hero')} <em>${t('vibe')}</em><b>!</b></h1><p>${t('heroP')}</p><img class="m" src="assets/mascots/${m}.png" alt=""></div>
   <div class="sec">${stepsBar()}<div class="card">
    <label class="q"><span>${t('q_name')} *</span><input class="in" id="f-name" value="${esc(S.name)}" autocomplete="organization"></label>
@@ -149,89 +147,80 @@ function viewAbout(){
    <label class="q"><span>${t('q_who')}</span><textarea class="in" id="f-who">${esc(S.who)}</textarea></label>
    <div class="q"><span>${t('q_vibe')}</span><div class="chips">${v}</div></div>
    <div class="q"><span>${t('q_goals')}</span><div class="chips">${g}</div></div>
-   <label class="q"><span>${t('q_site')}${o}</span><input class="in" id="f-site" value="${esc(S.site)}" placeholder="${t('q_siteH')}"></label>
-   <div class="q"><span>${t('q_logo')}${o}</span>
+   <label class="q"><span>${t('q_site')}${o()}</span><input class="in" id="f-site" value="${esc(S.site)}" placeholder="${t('q_siteH')}"></label>
+   <div class="q"><span>${t('q_logo')}${o()}</span>
      <label class="drop ${S.logo?'has':''}"><input type="file" id="f-logo" accept="image/*" hidden>${S.logo?`<img src="${S.logo}" alt="logo">`:`<span>📎 ${t('logoDrop')}</span>`}</label>
      <div style="display:flex;gap:8px;flex-wrap:wrap">${S.logo?`<button class="chip" id="logo-rm">${t('logoRm')}</button>`:''}<button class="chip ${S.noLogo?'on':''}" id="logo-none">${t('logoNone')}</button></div></div>
-   <div class="q"><span>${t('q_colors')}${o}</span><small>${t('colorsH')}</small>
+   <div class="q"><span>${t('q_colors')}${o()}</span><small>${t('colorsH')}</small>
      <div class="colors">${cols}${S.colors.length<5?`<button class="chip" id="c-add">${t('addColor')}</button>`:''}</div>
      <div><button class="chip ${S.noColors?'on':''}" id="c-none">${t('colorsNone')}</button></div></div>
-   <label class="q" style="margin:0"><span>${t('q_more')}${o}</span><textarea class="in" id="f-more">${esc(S.more)}</textarea></label>
+   <label class="q" style="margin:0"><span>${t('q_more')}${o()}</span><textarea class="in" id="f-more">${esc(S.more)}</textarea></label>
    <div class="err" id="err"></div>
   </div></div>`;
 }
 
-// ---------- 2 · Ideas we picked for you ----------
-function viewIdeas(){
+// ---------- 2 · Your inspiration (the client brings it) ----------
+function viewInspo(){
   const nm = esc(S.name||'Your Name');
-  const type = GP.types.find(x=>x[0]===S.type)||[];
-  const looks = ranked(GP.styles).map(s=>{ const k='style:'+s.id; return `<div class="tcard lov ${isLoved(k)?'loved':''}" data-card="${k}">${forTag(s)}${heart(k)}<div class="mock" style="border:0;border-radius:0">${s.thumb}</div>
-    <div class="body"><h3>${de()?s.plainDe:s.plain}</h3><p>${de()?s.saysDe:s.says}</p></div></div>`; }).join('');
-  const sites = ranked(GP.sites).map(s=>{ const k='site:'+s.id; return `<div class="tcard lov ${isLoved(k)?'loved':''}" data-card="${k}">${forTag(s)}${heart(k)}
-    <div class="shot">${esc(s.name)}<img src="${GP.shotUrl(s.url)}" alt="" loading="lazy" onerror="this.remove()"></div>
-    <div class="body"><h3>${esc(s.name)}</h3><p>${de()?s.whyDe:s.why}</p><a class="open" href="https://${s.url}" target="_blank" rel="noopener">${s.url} · ${t('open')}</a>
-    <div class="why"><input data-note="${k}" value="${esc(S.notes[k]||'')}" placeholder="${t('why')}"></div></div></div>`; }).join('');
-  const ig = ranked(GP.insta).map(s=>{ const k='ig:'+s.id; return `<div class="tcard lov ${isLoved(k)?'loved':''}" data-card="${k}">${forTag(s)}${heart(k)}
+  const sites = S.sites.map(s=>`<div class="tcard"><button class="xbtn" data-rms="${s.id}">✕</button>
+    <div class="shot"><span>${esc(host(s.url))}</span><img src="${GP.shotUrl(host(s.url))}" alt="" loading="lazy" onerror="this.remove()"></div>
+    <div class="body"><h3>${esc(host(s.url))}</h3><a class="open" href="${esc(s.url)}" target="_blank" rel="noopener">${t('open')}</a>
+    <input class="whyin" data-sn="${s.id}" value="${esc(s.note||'')}" placeholder="${t('why')}"></div></div>`).join('');
+  const igs = S.igs.map(s=>`<div class="tcard"><button class="xbtn" data-rmi="${s.id}">✕</button>
     <div class="ig"><div><small>Instagram</small>@${esc(s.handle)}</div></div>
-    <div class="body"><p>${de()?s.whyDe:s.why}</p><a class="open" href="https://instagram.com/${s.handle}" target="_blank" rel="noopener">${t('open')}</a>
-    <div class="why"><input data-note="${k}" value="${esc(S.notes[k]||'')}" placeholder="${t('why')}"></div></div></div>`; }).join('');
-  const photos = ranked(GP.photos).map(p=>{ const k='photo:'+p.id; return `<button class="ph lov ${isLoved(k)?'loved':''}" data-card="${k}" data-love="${k}" style="position:relative">${forTag(p)}<img src="${GP.photoUrl(p.u,500)}" alt="${esc(p.l)}" loading="lazy"><span class="cap">${esc(de()?p.lDe:p.l)}</span><span class="heart">♥</span></button>`; }).join('');
+    <div class="body"><a class="open" href="https://instagram.com/${esc(s.handle)}" target="_blank" rel="noopener">${t('open')}</a>
+    <input class="whyin" data-in="${s.id}" value="${esc(s.note||'')}" placeholder="${t('why')}"></div></div>`).join('');
+  const photos = S.photos.map(p=>`<div class="ph" style="position:relative;cursor:default"><img src="${p.img}" alt=""><button class="xbtn" data-rmp="${p.id}">✕</button></div>`).join('');
+  const looks = GP.styles.map(s=>{ const k='style:'+s.id; return `<div class="tcard lov ${S.love[k]?'loved':''}" data-card="${k}"><button class="heart" data-love="${k}" aria-label="like">♥</button><div class="mock" style="border:0;border-radius:0">${s.thumb}</div>
+    <div class="body"><h3>${de()?s.plainDe:s.plain}</h3><p>${de()?s.saysDe:s.says}</p></div></div>`; }).join('');
   const pal = GP.palettes.map(p=>`<button class="pick ${S.palette===p.id?'on':''}" data-ok="${t('yours')}" data-pal="${p.id}"><div class="sw">${p.c.map(c=>`<i style="background:${c}"></i>`).join('')}</div><h3>${p.name}</h3><p>${p.mood}</p></button>`).join('');
   const fonts = GP.fonts.map(f=>`<button class="pick ${S.font===f.id?'on':''}" data-ok="${t('yours')}" data-font="${f.id}"><p>${f.name} · ${f.feel}</p><div class="spec" style="font-family:${f.css},sans-serif">${nm}</div></button>`).join('');
-  const ctx = [type[3]+' '+(de()?type[2]:type[1]), ...S.vibe].map(x=>`<span>${esc(x)}</span>`).join('');
+  const adder = (id, ph) => `<div class="adder"><input class="in" id="${id}" placeholder="${ph}" autocomplete="off"><button class="btn" data-add="${id}">${t('add')}</button></div>`;
   return `${stepsBar()}
-   <div class="intro"><h2>${t('i_title')} ${nm} ✨</h2><p>${t('i_sub')}</p><div class="ctx">${ctx}</div></div>
-   ${sec(t('h_looks'), t('h_looksS'), `<div class="grid tc">${looks}</div>`)}
-   ${sec(t('h_sites'), t('h_sitesS'), `<div class="grid tc">${sites}</div>`)}
-   ${sec(t('h_ig'), t('h_igS'), `<div class="grid tc">${ig}</div>`)}
-   ${sec(t('h_ph'), t('h_phS'), `<div class="photos">${photos}</div>`)}
-   ${S.colors.length ? '' : sec(t('h_pal'), t('h_palS'), `<div class="grid">${pal}</div>`)}
-   ${sec(t('h_font'), t('h_fontS'), `<div class="grid">${fonts}</div>`)}`;
+   <div class="intro"><h2>${t('i_title')} ✨</h2><p>${t('i_sub')}</p></div>
+   ${sec('🌐 '+t('h_sites'), t('h_sitesS'), adder('a-site',t('siteH')) + (sites?`<div class="grid tc" style="margin-top:14px">${sites}</div>`:''))}
+   ${sec('📸 '+t('h_ig'), t('h_igS'), adder('a-ig',t('igH')) + (igs?`<div class="grid tc" style="margin-top:14px">${igs}</div>`:''))}
+   ${sec('🖼 '+t('h_ph'), t('h_phS'), `<div class="photos">${photos}<label class="drop" style="aspect-ratio:1;min-height:0"><input type="file" id="f-photos" accept="image/*" multiple hidden><span>${t('phAdd')}</span></label></div>`)}
+   ${sec(t('h_looks'), t('h_looksS'), `<div class="grid tc">${looks}</div>`, o())}
+   ${S.colors.length ? '' : sec(t('h_pal'), t('h_palS'), `<div class="grid">${pal}</div>`, o())}
+   ${sec(t('h_font'), t('h_fontS'), `<div class="grid">${fonts}</div>`, o())}
+   <div class="err" id="err"></div>`;
 }
 
-// ---------- 3 · Your moodboard ----------
-function boardItems(){
-  const out = [], by = GP.byId;
-  Object.keys(S.love).filter(k=>S.love[k]).forEach(k=>{
-    const [kind,id] = k.split(':'), x = `<button class="xbtn" data-unlove="${k}">✕</button>`;
-    if(kind==='style'){ const s=by(GP.styles,id); if(s.id) out.push(`<div class="bi">${x}<div class="mock" style="border:0;border-radius:0">${s.thumb}</div><div class="lab">${de()?s.plainDe:s.plain}</div></div>`); }
-    if(kind==='site'){ const s=by(GP.sites,id); if(s.id) out.push(`<div class="bi">${x}<div class="shot">${esc(s.name)}<img src="${GP.shotUrl(s.url)}" alt="" onerror="this.remove()"></div><div class="lab">${esc(s.name)}${S.notes[k]?`<br><small style="font-weight:500">“${esc(S.notes[k])}”</small>`:''}</div></div>`); }
-    if(kind==='ig'){ const s=by(GP.insta,id); if(s.id) out.push(`<div class="bi">${x}<div class="ig" style="aspect-ratio:2/1"><div><small>Instagram</small>@${esc(s.handle)}</div></div>${S.notes[k]?`<div class="lab"><small style="font-weight:500">“${esc(S.notes[k])}”</small></div>`:''}</div>`); }
-    if(kind==='photo'){ const p=by(GP.photos,id); if(p.id) out.push(`<div class="bi">${x}<img src="${GP.photoUrl(p.u,500)}" alt=""></div>`); }
-  });
-  if(S.palette){ const p=by(GP.palettes,S.palette); out.push(`<div class="bi"><button class="xbtn" data-clear="palette">✕</button><div style="display:flex;height:90px">${p.c.map(c=>`<i style="flex:1;background:${c}"></i>`).join('')}</div><div class="lab">${p.name}</div></div>`); }
-  if(S.colors.length) out.push(`<div class="bi"><div style="display:flex;height:90px">${S.colors.map(c=>`<i style="flex:1;background:${c}"></i>`).join('')}</div><div class="lab">${de()?'Deine Farben':'Your colors'}</div></div>`);
-  if(S.font){ const f=by(GP.fonts,S.font); out.push(`<div class="bi"><button class="xbtn" data-clear="font">✕</button><div class="spec" style="font-family:${f.css},sans-serif;padding:18px 14px 0">${esc(S.name||'Aa')}</div><div class="lab">${f.name}</div></div>`); }
-  S.own.forEach(e=>{
-    const x = `<button class="xbtn" data-ex="${e.id}">✕</button>`;
-    let body='';
-    if(e.kind==='photo') body=`<img src="${e.img}" alt="">`;
-    else if(e.kind==='video' && ytEmbed(e.url)) body=`<iframe src="${ytEmbed(e.url)}" style="width:100%;aspect-ratio:16/9;border:0;display:block" allowfullscreen></iframe>`;
-    else body=`<div style="padding:40px 14px 6px;word-break:break-all"><a href="${esc(e.url)}" target="_blank" rel="noopener">${e.kind==='video'?'▶':'🔗'} ${esc(e.url)}</a></div>`;
-    out.push(`<div class="bi" style="background:var(--cream)">${x}${body}${e.title?`<div class="lab">${esc(e.title)}</div>`:''}</div>`);
-  });
-  return out;
-}
+// ---------- 3 · Moodboard (a real board) ----------
 function viewBoard(){
-  const items = boardItems();
-  const kinds=[['link','k_link'],['video','k_video'],['photo','k_photo']].map(([k,l])=>`<button class="chip ${ADD.kind===k?'on':''}" data-ak="${k}">${t(l)}</button>`).join('');
-  return `${stepsBar()}<h2>${t('b_title')}<span class="cnt">${items.length} ${t('pinned')}</span></h2><p class="sub">${t('b_sub')}</p>
-   ${items.length?`<div class="board">${items.join('')}</div>`:`<div class="empty">${t('b_empty')}</div>`}
-   <div class="sec"><h2 style="font-size:24px">${t('b_add')}<span class="opt">${t('opt')}</span></h2><p class="sub">${t('b_addS')}</p>
-     <div class="card" style="border:2px dashed var(--line2);background:transparent"><div class="chips" style="margin-bottom:12px">${kinds}</div>
-       <div style="display:flex;gap:10px;flex-wrap:wrap"><input class="in" style="flex:1;min-width:160px" id="a-title" placeholder="${t('exTitle')}" value="${esc(ADD.title)}">
-       ${ADD.kind==='photo'?`<label class="btn alt" style="cursor:pointer;color:var(--ink)"><input type="file" id="a-file" accept="image/*" multiple hidden>${t('exPhoto')}</label>`:`<input class="in" style="flex:2;min-width:200px" id="a-url" placeholder="${t('exUrl')}" value="${esc(ADD.url)}"><button class="btn" id="a-add">${t('exAdd')}</button>`}</div></div></div>
-   <div class="sec"><label class="q"><span>${t('b_note')}<span class="opt">${t('opt')}</span></span><textarea class="in" id="f-bn">${esc(S.boardNote)}</textarea></label></div>`;
+  return `${stepsBar()}<h2>${t('b_title')}</h2><p class="sub">${t('b_sub')}</p>
+   <div class="mbtools"><button class="chip" id="b-note">📝 ${t('b_note')}</button><label class="chip" style="cursor:pointer"><input type="file" id="b-photo" accept="image/*" multiple hidden>🖼 ${t('b_photo')}</label><button class="chip" id="b-link">🔗 ${t('b_link')}</button><button class="chip" id="b-tidy">✨ ${t('b_tidy')}</button><small>${t('b_hint')}</small></div>
+   ${S.board.length?'':`<div class="empty" style="margin-bottom:12px">${t('b_empty')}</div>`}
+   <div class="mb" id="mb"></div>`;
+}
+function mountBoard(){
+  const el = document.getElementById('mb'); if(!el) return;
+  GublyBoard.render(el, S, GP, S.lang, ()=>persist());
+  el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{
+    const it = S.board.find(x=>x.id===b.dataset.rm), [k,id] = it.src.split(':');
+    // removing from the board also removes it from what they sent (so it doesn't pop back)
+    if(k==='photo') S.photos=S.photos.filter(p=>p.id!==id);
+    if(k==='site') S.sites=S.sites.filter(p=>p.id!==id);
+    if(k==='ig') S.igs=S.igs.filter(p=>p.id!==id);
+    if(k==='style') { S.love=Object.assign({},S.love); delete S.love[it.src]; }
+    if(k==='palette') S.palette=null; if(k==='font') S.font=null;
+    if(k==='logo') S.logo=null;
+    set({board:S.board.filter(x=>x.id!==it.id)},true);
+  });
 }
 
-// ---------- 4 · Package ----------
+// ---------- 4 · Your plan (original version) ----------
 function viewPlan(){
-  const svc = GP.services.map(([id,en,d])=>`<button class="chip ${S.services.includes(id)?'on':''}" data-sv="${id}" style="font-size:16px;padding:11px 20px">${de()?d:en}</button>`).join('');
   const plans = GP.plans.map(p=>`<button class="pick ${S.plan===p.id?'on':''}" data-ok="${t('yours')}" data-plan="${p.id}"><span class="sticker" style="background:var(--c1);color:var(--ink)">${p.tag}</span><h3 style="font-size:28px">${p.name}</h3><ul>${p.items.map(i=>`<li>${i}</li>`).join('')}</ul></button>`).join('');
-  return `${stepsBar()}<h2>${t('sv_title')}</h2><p class="sub">${t('sv_sub')}</p><div class="chips">${svc}</div>
-   <label class="q" style="margin-top:16px"><span>${t('sv_other')}</span><input class="in" id="f-svo" value="${esc(S.servicesOther)}"></label>
-   <div class="sec"><h2>${t('p_title')}</h2><p class="sub">${t('p_sub')}</p><div class="grid">${plans}</div></div>
-   <div class="sec"><label class="q"><span>${t('p_note')}</span><textarea class="in" id="f-pn">${esc(S.planNote)}</textarea></label></div><div class="err" id="err"></div>`;
+  const pal = GP.byId(GP.palettes,S.palette);
+  const look = GP.byId(GP.styles,(Object.keys(S.love).find(k=>S.love[k]&&k.startsWith('style:'))||'').slice(6));
+  const recap = `<div class="card" style="margin-top:28px"><div class="lbl" style="margin-bottom:10px">${t('review')}</div><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+    ${S.logo?`<img src="${S.logo}" style="height:54px;max-width:140px;object-fit:contain" alt="">`:''}
+    <div class="sw" style="margin-right:10px">${(S.colors.length?S.colors:(pal.c||[])).map(c=>`<i style="background:${c}"></i>`).join('')}</div>
+    <div><b>${esc(S.name)}</b><br><small>${esc(look.name||'')} ${pal.name?'· '+pal.name:''} ${S.font?'· '+GP.byId(GP.fonts,S.font).name:''}</small></div></div></div>`;
+  return `${stepsBar()}<h2>${t('p_title')}</h2><p class="sub">${t('p_sub')}</p><div class="grid">${plans}</div>
+   <div class="sec"><label class="q"><span>${t('p_note')}</span><textarea class="in" id="f-pn">${esc(S.planNote)}</textarea></label></div>${recap}<div class="err" id="err"></div>`;
 }
 
 // ---------- done ----------
@@ -246,29 +235,36 @@ function viewDone(){
 function bar(){
   const el = document.getElementById('bar');
   if(S.done){ el.innerHTML=''; return; }
-  const n = lovedCount();
-  const label = S.step===3 ? t('send') : S.step===2 ? (S.own.length ? t('b_ok') : t('b_skip')) : t('next');
-  el.innerHTML = `<div><div class="dots">${[0,1,2,3].map(i=>`<i class="${i<=S.step?'on':''}"></i>`).join('')}<span style="margin-left:8px"><span class="sn">${t('s'+(S.step+1))}</span>${S.step>0&&n?` <span class="cnt" id="lc">♥ ${n}</span>`:''}</span></div>
-   ${S.step>0?`<button class="btn alt" id="back" aria-label="back">${t('back')}</button>`:''}<button class="btn" id="next">${label}</button></div>`;
+  el.innerHTML = `<div><div class="dots">${[0,1,2,3].map(i=>`<i class="${i<=S.step?'on':''}"></i>`).join('')}<span style="margin-left:8px"><span class="sn">${t('s'+(S.step+1))}</span></span></div>
+   ${S.step>0?`<button class="btn alt" id="back" aria-label="back">${t('back')}</button>`:''}<button class="btn" id="next">${S.step===3?t('send'):t('next')}</button></div>`;
   document.getElementById('back')?.addEventListener('click',()=>go(S.step-1));
   document.getElementById('next').addEventListener('click',next);
 }
-function go(n){ set({step:n},true); scrollTo({top:0,behavior:'smooth'}); }
+function go(n){
+  if(n===2) S.board = GublyBoard.sync(S, GP, MOBILE());
+  set({step:n},true); scrollTo({top:0,behavior:'smooth'});
+}
 function fail(msg, focus){ const e=document.getElementById('err'); if(e){ e.textContent=msg; e.scrollIntoView({behavior:'smooth',block:'center'}); } if(focus) document.getElementById(focus)?.focus(); }
+let nudged=false;
 async function next(){
   if(S.step===0){
     if(!S.name.trim()) return fail(t('need'),'f-name');
     if(S.reach.trim().length<5) return fail(t('needReach'),'f-reach');
     return go(1);
   }
-  if(S.step<3) return go(S.step+1);
-  if(!S.services.length) return fail(t('needSv'));
+  if(S.step===1){
+    // gentle nudge once if they added nothing of their own
+    if(!S.sites.length && !S.igs.length && !S.photos.length && !nudged){ nudged=true; return fail(t('i_empty')); }
+    return go(2);
+  }
+  if(S.step===2) return go(3);
   if(!S.plan) return fail(t('needPlan'));
-  const data = payload();
-  const body = JSON.stringify(data);
-  if(body.length>4000000) return fail(t('tooBig'));
-  if(LOCAL){ const w=window.open('','_blank'); if(w){ w.document.write(GublyReport.build(data,GP).html); w.document.close(); } return set({done:true},true); }
   const b = document.getElementById('next'); b.disabled = true; b.textContent = t('sending');
+  const data = payload();
+  data.boardImg = await GublyBoard.snapshot(S, GP).catch(e=>{ console.warn(e); return null; });
+  const body = JSON.stringify(data);
+  if(body.length>4200000){ b.disabled=false; b.textContent=t('send'); return fail(t('tooBig')); }
+  if(LOCAL){ const w=window.open('','_blank'); if(w){ w.document.write(GublyReport.build(data,GP).html); w.document.close(); } return set({done:true},true); }
   try{
     const r = await fetch('/api/submit',{method:'POST',headers:{'content-type':'application/json'},body});
     if(!r.ok) throw new Error(r.status);
@@ -279,8 +275,10 @@ function payload(){
   return { id:ID, name:S.name.trim(), contact:S.contact, reach:S.reach, type:S.type, lang:S.lang,
     answers:{what:S.what, who:S.who, vibe:S.vibe, goals:S.goals, site:S.site, more:S.more},
     logo:S.logo, noLogo:S.noLogo, colors:S.colors, noColors:S.noColors,
-    love:S.love, notes:S.notes, palette:S.palette, font:S.font, own:S.own, boardNote:S.boardNote,
-    services:S.services, servicesOther:S.servicesOther, plan:S.plan, planNote:S.planNote };
+    sites:S.sites, igs:S.igs, photos:S.photos, love:S.love, palette:S.palette, font:S.font,
+    notes:S.board.filter(b=>b.src.startsWith('note:')&&b.text).map(b=>b.text),
+    links:S.board.filter(b=>b.src.startsWith('link:')).map(b=>b.url),
+    plan:S.plan, planNote:S.planNote };
 }
 
 // ---------- render + events ----------
@@ -288,14 +286,14 @@ function draw(){
   document.documentElement.lang=S.lang;
   document.getElementById('x').textContent = S.name ? '× '+S.name : '';
   document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===S.lang));
-  document.getElementById('app').innerHTML = S.done ? viewDone() : [viewAbout,viewIdeas,viewBoard,viewPlan][S.step]();
+  document.getElementById('app').innerHTML = S.done ? viewDone() : [viewAbout,viewInspo,viewBoard,viewPlan][S.step]();
   if(LOCAL && !S.done) document.getElementById('app').insertAdjacentHTML('afterbegin',`<p class="sub" style="text-align:center">🧪 ${t('localWarn')}</p>`);
-  bar(); wire();
+  bar(); wire(); if(S.step===2 && !S.done) mountBoard();
 }
 function wire(){
   const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
   const bind = (sel,key)=>{ const e=$(sel); if(e) e.addEventListener('input',()=>{ set({[key]:e.value}); if(key==='name') document.getElementById('x').textContent='× '+e.value; }); };
-  [['#f-name','name'],['#f-contact','contact'],['#f-reach','reach'],['#f-what','what'],['#f-who','who'],['#f-site','site'],['#f-more','more'],['#f-bn','boardNote'],['#f-pn','planNote'],['#f-svo','servicesOther']].forEach(a=>bind(...a));
+  [['#f-name','name'],['#f-contact','contact'],['#f-reach','reach'],['#f-what','what'],['#f-who','who'],['#f-site','site'],['#f-more','more'],['#f-pn','planNote']].forEach(a=>bind(...a));
   $$('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
   $$('[data-type]').forEach(b=>b.onclick=()=>set({type:b.dataset.type},true));
   $$('[data-goal]').forEach(b=>b.onclick=()=>set({goals:toggle(S.goals,b.dataset.goal)},true));
@@ -307,31 +305,40 @@ function wire(){
   $('#c-none')?.addEventListener('click',()=>set({noColors:!S.noColors,colors:S.noColors?S.colors:[]},true));
   $$('[data-ci]').forEach(i=>{ i.oninput=()=>{ const c=S.colors.slice(); c[+i.dataset.ci]=i.value; i.parentElement.style.background=i.value; set({colors:c}); }; });
   $$('[data-cx]').forEach(b=>b.onclick=()=>set({colors:S.colors.filter((_,i)=>i!==+b.dataset.cx)},true));
-  // hearts update in place (no re-render → no scroll jump, no image reload)
+  // step 2: their own websites / Instagram / photos
+  const addSite = ()=>{ const u=normUrl($('#a-site').value); if(!u) return toast('Hmm, that doesn\'t look like a link'); set({sites:S.sites.concat({id:uid(),url:u,note:''})},true); $('#a-site')?.focus(); };
+  const addIg = ()=>{ const h=normIg($('#a-ig').value); if(!h) return toast('Add an @account'); set({igs:S.igs.concat({id:uid(),handle:h,note:''})},true); $('#a-ig')?.focus(); };
+  $$('[data-add]').forEach(b=>b.onclick=()=>b.dataset.add==='a-site'?addSite():addIg());
+  $('#a-site')?.addEventListener('keydown',e=>{ if(e.key==='Enter') addSite(); });
+  $('#a-ig')?.addEventListener('keydown',e=>{ if(e.key==='Enter') addIg(); });
+  $$('[data-rms]').forEach(b=>b.onclick=()=>set({sites:S.sites.filter(x=>x.id!==b.dataset.rms)},true));
+  $$('[data-rmi]').forEach(b=>b.onclick=()=>set({igs:S.igs.filter(x=>x.id!==b.dataset.rmi)},true));
+  $$('[data-rmp]').forEach(b=>b.onclick=()=>set({photos:S.photos.filter(x=>x.id!==b.dataset.rmp)},true));
+  $$('[data-sn]').forEach(e=>e.oninput=()=>set({sites:S.sites.map(x=>x.id===e.dataset.sn?{...x,note:e.value}:x)}));
+  $$('[data-in]').forEach(e=>e.oninput=()=>set({igs:S.igs.map(x=>x.id===e.dataset.in?{...x,note:e.value}:x)}));
+  $('#f-photos')?.addEventListener('change',e=>addPhotos(e.target.files,()=>draw()));
   $$('[data-love]').forEach(b=>b.onclick=e=>{
     e.preventDefault(); const k=b.dataset.love, on=!S.love[k], l=Object.assign({},S.love);
     on ? l[k]=true : delete l[k]; set({love:l});
     $$(`[data-card="${k}"]`).forEach(c=>c.classList.toggle('loved',on));
-    if(on && navigator.vibrate) navigator.vibrate(8);
-    bar();
   });
-  $$('[data-note]').forEach(e=>e.oninput=()=>set({notes:Object.assign({},S.notes,{[e.dataset.note]:e.value})}));
-  $$('[data-pal]').forEach(b=>b.onclick=()=>{ const v=S.palette===b.dataset.pal?null:b.dataset.pal; set({palette:v}); $$('[data-pal]').forEach(x=>x.classList.toggle('on',x.dataset.pal===v)); bar(); });
-  $$('[data-font]').forEach(b=>b.onclick=()=>{ const v=S.font===b.dataset.font?null:b.dataset.font; set({font:v}); $$('[data-font]').forEach(x=>x.classList.toggle('on',x.dataset.font===v)); bar(); });
-  $$('[data-unlove]').forEach(b=>b.onclick=()=>{ const l=Object.assign({},S.love); delete l[b.dataset.unlove]; set({love:l},true); });
-  $$('[data-clear]').forEach(b=>b.onclick=()=>set({[b.dataset.clear]:null},true));
-  $$('[data-ex]').forEach(b=>b.onclick=()=>set({own:S.own.filter(e=>e.id!==b.dataset.ex)},true));
-  $$('[data-ak]').forEach(b=>b.onclick=()=>{ ADD.kind=b.dataset.ak; draw(); });
-  $('#a-title')?.addEventListener('input',e=>ADD.title=e.target.value);
-  $('#a-url')?.addEventListener('input',e=>ADD.url=e.target.value);
-  $('#a-url')?.addEventListener('keydown',e=>{ if(e.key==='Enter') $('#a-add').click(); });
-  $('#a-file')?.addEventListener('change',e=>{ addPhotos(e.target.files); ADD.title=''; });
-  $('#a-add')?.addEventListener('click',()=>{ const u=ADD.url.trim(); if(!u) return; const url=/^https?:\/\//i.test(u)?u:'https://'+u; set({own:S.own.concat({id:'o'+Date.now(),kind:ADD.kind,title:ADD.title,url})}); ADD.title=''; ADD.url=''; draw(); });
-  $$('[data-sv]').forEach(b=>b.onclick=()=>set({services:toggle(S.services,b.dataset.sv)},true));
+  $$('[data-pal]').forEach(b=>b.onclick=()=>{ const v=S.palette===b.dataset.pal?null:b.dataset.pal; set({palette:v}); $$('[data-pal]').forEach(x=>x.classList.toggle('on',x.dataset.pal===v)); });
+  $$('[data-font]').forEach(b=>b.onclick=()=>{ const v=S.font===b.dataset.font?null:b.dataset.font; set({font:v}); $$('[data-font]').forEach(x=>x.classList.toggle('on',x.dataset.font===v)); });
+  // step 3: board tools
+  const color = () => GublyBoard.NOTE[S.board.filter(b=>b.src.startsWith('note:')).length % GublyBoard.NOTE.length];
+  $('#b-note')?.addEventListener('click',()=>{
+    const src='note:'+uid(); set({board:GublyBoard.addOwn(S,src,{text:'',color:color()},MOBILE())},true);
+    const id=S.board.find(b=>b.src===src).id, ta=document.querySelector(`[data-note-id="${id}"]`);
+    ta?.scrollIntoView({block:'center',behavior:'smooth'}); setTimeout(()=>ta?.focus({preventScroll:true}),300);
+  });
+  $('#b-link')?.addEventListener('click',()=>{ const u=normUrl(prompt(t('linkAsk'))||''); if(!u) return; set({board:GublyBoard.addOwn(S,'link:'+uid(),{url:u},MOBILE())},true); });
+  $('#b-photo')?.addEventListener('change',e=>addPhotos(e.target.files,()=>{ S.board=GublyBoard.sync(S,GP,MOBILE()); persist(); draw(); }));
+  $('#b-tidy')?.addEventListener('click',()=>set({board:GublyBoard.tidy(S,MOBILE())},true));
   $$('[data-plan]').forEach(b=>b.onclick=()=>set({plan:b.dataset.plan},true));
   $('#edit')?.addEventListener('click',()=>set({done:false,step:3},true));
 }
 document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>set({lang:b.dataset.l},true));
+let rz; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>document.getElementById('mb')?._place?.(),150); });
 draw();
 </script>
 </body>
